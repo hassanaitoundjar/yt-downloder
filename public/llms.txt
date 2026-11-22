@@ -1,24 +1,17 @@
-# YTDL - YouTube Video & Audio Downloader
-> Free, fast, and secure online YouTube video downloader, YouTube Shorts downloader, YouTube to MP3 converter, and full-resolution thumbnail grabber.
+# YTDL - YouTube & TikTok Video, Audio & Thumbnail Downloader
+> Free, fast, browser-based media downloader for public YouTube videos, YouTube Shorts, TikTok videos (no watermark), MP3/M4A audio streams, and full-resolution thumbnails.
 
-## Core Features
-- **YouTube Video Downloader**: Download YouTube videos in 4K, 1080p, 720p, 480p, 360p, MP4, and WebM.
-- **YouTube Shorts Downloader**: Save vertical 9:16 Shorts with crystal-clear audio and zero watermarks.
-- **YouTube to MP3 Converter**: Rip and extract audio streams in 320kbps, 192kbps, and 128kbps MP3 and M4A.
-- **YouTube Thumbnail Grabber**: Download maximum-resolution cover thumbnails (1080p maxresdefault, hqdefault).
-- **Zero Software Required**: Runs directly in any web browser on desktop (Windows, macOS, Linux) and mobile (iOS, Android).
-- **100% Free**: Unlimited downloads, no account registration, no credit card required.
+## Core Tools
+- **YouTube Video Downloader** (`/`): Download public YouTube videos in 4K, 1440p, 1080p, 720p, 480p, and 360p MP4 (H.264 + AAC) or WebM (VP9/AV1) with lossless FFmpeg remuxing.
+- **YouTube Shorts Downloader** (`/youtube-shorts-downloader`): Save vertical 9:16 YouTube Shorts in 1080x1920 Full HD MP4 with stereo audio and no added watermarks.
+- **YouTube to MP3 & Audio Converter** (`/youtube-to-mp3`): Extract native M4A (AAC) and WebM (Opus) audio streams or transcode in real time to 192kbps MP3 via LAME.
+- **YouTube Thumbnail Downloader** (`/youtube-thumbnail-downloader`): Preview and download all 4 official YouTube JPEG thumbnail tiers (`maxresdefault` 1920x1080, `sddefault` 640x480, `hqdefault` 480x360, `mqdefault` 320x180).
+- **TikTok Video Downloader** (`/tiktok-video-downloader`): Download public TikTok videos in HD MP4 without watermarks or extract original TikTok audio tracks as MP3/M4A.
 
-## Tools & URLs
-- Home / Video Downloader: https://yt-downloader.com/
-- Shorts Downloader: https://yt-downloader.com/youtube-shorts-downloader
-- YouTube to MP3: https://yt-downloader.com/youtube-to-mp3
-- Thumbnail Downloader: https://yt-downloader.com/youtube-thumbnail-downloader
+## Guides & Information
+- How to Download Videos Guide: https://yt-downloader.com/how-to-download-videos
+- Frequently Asked Questions (FAQ): https://yt-downloader.com/faq
+- About YTDL Architecture: https://yt-downloader.com/about
 - Contact & Support: https://yt-downloader.com/contact
 - Privacy Policy: https://yt-downloader.com/privacy
 - Terms of Service: https://yt-downloader.com/terms
-
-## How It Works
-1. Copy any public YouTube or YouTube Shorts video link.
-2. Paste the link into the search box on YTDL and click "Download Now".
-3. Select your desired resolution, file size, or format (MP4 or MP3) and download instantly.

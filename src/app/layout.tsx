@@ -1,11 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import { siteConfig } from "@/lib/seo-config";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -50,7 +47,7 @@ export const metadata: Metadata = {
         url: siteConfig.ogImage,
         width: 1200,
         height: 630,
-        alt: siteConfig.defaultTitle,
+        alt: `${siteConfig.name} - Online Video & Audio Downloader`,
         type: "image/png",
       },
     ],
@@ -78,14 +75,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    <html lang="en" className="h-full antialiased">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="preconnect" href="https://i.ytimg.com" crossOrigin="" />
         <link rel="dns-prefetch" href="https://i.ytimg.com" />
       </head>
-      <body className="min-h-full flex flex-col antialiased text-slate-900 bg-white overflow-x-hidden">
+      <body className="min-h-full flex flex-col antialiased text-slate-900 bg-white overflow-x-hidden font-sans">
         <Header />
         <main id="main-content" className="flex-1 flex flex-col">
           {children}

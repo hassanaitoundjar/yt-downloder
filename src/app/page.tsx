@@ -1,7 +1,8 @@
 import { Metadata } from "next";
 import Link from "next/link";
 import Downloader from "@/components/Downloader";
-import StructuredData from "@/components/StructuredData";
+import StructuredData, { type FAQEntry } from "@/components/StructuredData";
+import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
 import { siteConfig } from "@/lib/seo-config";
 
@@ -17,129 +18,333 @@ export const metadata: Metadata = {
     url: siteConfig.url,
     type: "website",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: siteConfig.defaultTitle,
+    description: siteConfig.description,
+  },
 };
+
+const homeFaqs: FAQEntry[] = [
+  {
+    question: "How does YTDL download 1080p and 4K YouTube videos with sound?",
+    answer:
+      "YouTube stores high-definition video (720p, 1080p, 1440p, and 4K) and audio as separate adaptive streams (DASH). When you request an HD download, our backend fetches the highest-quality video stream and the original M4A audio stream simultaneously, then uses FFmpeg to remux them into a single standard MP4 container on the fly without re-encoding or quality loss.",
+  },
+  {
+    question: "Is it free to download YouTube videos with YTDL?",
+    answer:
+      "Yes. YTDL is completely free with no account registration, subscription tiers, or daily download caps. All video and audio streams are processed directly through your web browser.",
+  },
+  {
+    question: "What is the difference between MP4 and WebM downloads?",
+    answer:
+      "MP4 (using the H.264 video codec and AAC audio) offers universal hardware compatibility across iPhone, iPad, macOS QuickTime, Windows Media Player, Android, and Smart TVs. WebM (using VP9 or AV1 codecs with Opus audio) is used by YouTube for 1440p and 4K streams and plays natively in modern browsers like Chrome, Firefox, Edge, and VLC Media Player.",
+  },
+  {
+    question: "Can I download private, members-only, or age-restricted videos?",
+    answer:
+      "No. YTDL only accesses publicly available video streams that do not require account authentication or bypass digital rights management (DRM).",
+  },
+  {
+    question: "Do I need to install any software or browser extensions?",
+    answer:
+      "No software, desktop applications, or browser extensions are required. You only need a standard web browser such as Chrome, Safari, Firefox, or Edge on desktop or mobile.",
+  },
+  {
+    question: "Is downloading YouTube videos legal?",
+    answer:
+      "Downloading videos is intended for personal offline viewing, archiving your own uploads, public-domain or Creative Commons media, and permitted educational or fair-use commentary. Content creators retain copyright over their work; do not redistribute or monetize copyrighted videos without permission.",
+  },
+];
+
+const homeHowToSteps = [
+  {
+    name: "Copy the Public YouTube URL",
+    text: "Open YouTube in your browser or mobile app, locate the public video you want to save offline, and copy the link from the address bar or Share menu.",
+  },
+  {
+    name: "Paste the URL into the Downloader",
+    text: "Paste the copied YouTube link into the input field at the top of YTDL and click Download Now to inspect available video and audio streams.",
+  },
+  {
+    name: "Select Resolution and Save",
+    text: "Choose your preferred video quality (such as 4K, 1080p Full HD, or 720p MP4) or switch to the Audio tab for MP3/M4A, then click Download to stream the file to your device.",
+  },
+];
 
 export default function HomePage() {
   return (
     <div className="flex flex-col min-h-screen">
-      <StructuredData type="homepage" canonicalPath="/" />
-      <Downloader />
+      <StructuredData
+        type="homepage"
+        toolName="YouTube Video Downloader"
+        toolDescription={siteConfig.description}
+        canonicalPath="/"
+        faqs={homeFaqs}
+        howToTitle="How to Download YouTube Videos in HD MP4 or MP3"
+        howToDescription="Three-step process to download public YouTube videos and audio streams directly in your browser."
+        howToSteps={homeHowToSteps}
+      />
 
-      {/* Comprehensive SEO Content & Format Comparison Section */}
-      <section className="py-16 bg-white px-4 border-t border-slate-200">
-        <div className="max-w-5xl mx-auto space-y-16">
-          {/* Section 1: Format Matrix */}
+      <Downloader
+        platform="youtube"
+        initialKind="video"
+        title="YouTube Video Downloader"
+        badge="Free Online Tool • 4K, 1080p, MP4 & MP3"
+        description="Download public YouTube videos in 4K, 1080p Full HD, or 720p MP4 with synchronized audio. Instant browser streaming with no software installation."
+      />
+
+      {/* Section 1: How the Tool Works & Step-by-Step Usage */}
+      <section
+        id="how-it-works"
+        aria-labelledby="how-it-works-heading"
+        className="py-14 sm:py-16 bg-white px-4 border-b border-slate-200"
+      >
+        <div className="max-w-5xl mx-auto">
+          <div className="text-center max-w-3xl mx-auto mb-10">
+            <span className="text-xs font-bold uppercase tracking-wider text-red-700 bg-red-50 border border-red-100 rounded-full px-3 py-1">
+              Quick Start Workflow
+            </span>
+            <h2
+              id="how-it-works-heading"
+              className="mt-3 text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight"
+            >
+              How to Download YouTube Videos in 3 Steps
+            </h2>
+            <p className="mt-3 text-slate-600 text-sm sm:text-base">
+              YTDL extracts public stream manifests in real time and remuxes video and audio directly to your browser download manager.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {homeHowToSteps.map((step, index) => (
+              <div
+                key={step.name}
+                className="p-6 rounded-2xl border border-slate-200 bg-slate-50/70"
+              >
+                <div className="w-9 h-9 rounded-xl bg-slate-900 text-white font-bold text-sm flex items-center justify-center mb-4">
+                  0{index + 1}
+                </div>
+                <h3 className="font-bold text-slate-900 text-base mb-2">
+                  {step.name}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {step.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Supported Formats & Codec Matrix */}
+      <section
+        id="formats"
+        aria-labelledby="formats-heading"
+        className="py-14 sm:py-16 bg-slate-50 px-4 border-b border-slate-200"
+      >
+        <div className="max-w-5xl mx-auto space-y-12">
           <div>
-            <div className="text-center max-w-3xl mx-auto mb-10">
-              <span className="text-xs font-bold uppercase tracking-wider text-red-600 bg-red-50 border border-red-100 rounded-full px-3 py-1">
-                Format Guide & Compatibility
+            <div className="text-center max-w-3xl mx-auto mb-8">
+              <span className="text-xs font-bold uppercase tracking-wider text-red-700 bg-red-50 border border-red-100 rounded-full px-3 py-1">
+                Format &amp; Codec Reference
               </span>
-              <h2 className="mt-4 text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                MP4 vs WebM: Which Format Should You Choose?
+              <h2
+                id="formats-heading"
+                className="mt-3 text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight"
+              >
+                MP4 vs. WebM vs. Audio: Choosing the Right Format
               </h2>
-              <p className="mt-3 text-slate-500 text-sm sm:text-base">
-                YTDL extracts and remuxes streams in original source codecs so you get perfect playback across every device.
+              <p className="mt-3 text-slate-600 text-sm sm:text-base">
+                Different devices and editing workflows require specific containers and codecs. Use this comparison table to pick the best stream for your needs.
               </p>
             </div>
 
-            <div className="overflow-x-auto border border-slate-200 rounded-2xl shadow-sm">
+            <div className="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-xs">
               <table className="w-full text-left text-sm text-slate-600">
-                <thead className="bg-slate-50 text-xs uppercase font-bold text-slate-700 border-b border-slate-200">
+                <thead className="bg-slate-100 text-xs uppercase font-bold text-slate-800 border-b border-slate-200">
                   <tr>
-                    <th scope="col" className="px-6 py-4">Format</th>
-                    <th scope="col" className="px-6 py-4">Video / Audio Codec</th>
-                    <th scope="col" className="px-6 py-4">Max Resolution</th>
-                    <th scope="col" className="px-6 py-4">Best For</th>
-                    <th scope="col" className="px-6 py-4">Device Compatibility</th>
+                    <th scope="col" className="px-5 py-4">Container Format</th>
+                    <th scope="col" className="px-5 py-4">Video &amp; Audio Codecs</th>
+                    <th scope="col" className="px-5 py-4">Typical Resolutions</th>
+                    <th scope="col" className="px-5 py-4">Best Use Case</th>
+                    <th scope="col" className="px-5 py-4">Hardware Compatibility</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  <tr className="hover:bg-slate-50/60 transition">
-                    <td className="px-6 py-4 font-bold text-slate-900">MP4 (Recommended)</td>
-                    <td className="px-6 py-4">H.264 (AVC) + AAC</td>
-                    <td className="px-6 py-4">4K / 1080p / 720p</td>
-                    <td className="px-6 py-4">iPhone, iPad, Mac, Windows, Smart TVs</td>
-                    <td className="px-6 py-4 text-emerald-600 font-semibold">Universal (99.9%)</td>
+                  <tr>
+                    <td className="px-5 py-4 font-bold text-slate-900">MP4 (Standard)</td>
+                    <td className="px-5 py-4">H.264 (AVC1) + AAC</td>
+                    <td className="px-5 py-4">1080p, 720p, 480p, 360p</td>
+                    <td className="px-5 py-4">iPhone, iPad, Mac, Windows, Video Editors (Premiere, CapCut)</td>
+                    <td className="px-5 py-4 text-emerald-700 font-semibold">Universal</td>
                   </tr>
-                  <tr className="hover:bg-slate-50/60 transition">
-                    <td className="px-6 py-4 font-bold text-slate-900">WebM</td>
-                    <td className="px-6 py-4">VP9 / AV1 + Opus</td>
-                    <td className="px-6 py-4">8K / 4K / 1440p</td>
-                    <td className="px-6 py-4">Android, Chrome, Firefox, Linux</td>
-                    <td className="px-6 py-4 text-slate-700 font-medium">Modern Browsers</td>
+                  <tr>
+                    <td className="px-5 py-4 font-bold text-slate-900">MP4 / WebM (Ultra HD)</td>
+                    <td className="px-5 py-4">VP9 / AV1 + AAC or Opus</td>
+                    <td className="px-5 py-4">4K (2160p), 2K (1440p)</td>
+                    <td className="px-5 py-4">4K Displays, Desktop Browsers, VLC, Modern Android Devices</td>
+                    <td className="px-5 py-4 text-slate-700 font-medium">Modern Decoders</td>
                   </tr>
-                  <tr className="hover:bg-slate-50/60 transition">
-                    <td className="px-6 py-4 font-bold text-slate-900">MP3 (Audio Only)</td>
-                    <td className="px-6 py-4">MPEG Audio Layer III</td>
-                    <td className="px-6 py-4">Up to 320 kbps</td>
-                    <td className="px-6 py-4">Podcasts, Car Audio, Music Mixes</td>
-                    <td className="px-6 py-4 text-emerald-600 font-semibold">Universal (100%)</td>
+                  <tr>
+                    <td className="px-5 py-4 font-bold text-slate-900">MP3 (Transcoded Audio)</td>
+                    <td className="px-5 py-4">MPEG-1 Audio Layer III (192kbps)</td>
+                    <td className="px-5 py-4">Audio-Only</td>
+                    <td className="px-5 py-4">Car Stereos, MP3 Players, Podcasts, Offline Music</td>
+                    <td className="px-5 py-4 text-emerald-700 font-semibold">Universal</td>
+                  </tr>
+                  <tr>
+                    <td className="px-5 py-4 font-bold text-slate-900">M4A / WebM (Native Audio)</td>
+                    <td className="px-5 py-4">AAC-LC / Opus (Original Stream)</td>
+                    <td className="px-5 py-4">Audio-Only</td>
+                    <td className="px-5 py-4">Zero-Generation-Loss Audio Archiving, Apple Music, Android</td>
+                    <td className="px-5 py-4 text-slate-700 font-medium">All Smartphones &amp; PCs</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
 
-          {/* Section 2: Why Choose YTDL (E-E-A-T & Trust) */}
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
-              <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center text-red-600 font-bold mb-4">
-                ⚡
-              </div>
-              <h3 className="font-bold text-slate-900 text-lg mb-2">Lossless Remuxing</h3>
-              <p className="text-sm text-slate-500 leading-relaxed">
-                We merge video and audio streams into standard MP4 containers on the fly without lossy re-encoding, preserving 100% of the original video quality.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
-              <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center text-red-600 font-bold mb-4">
-                🔒
-              </div>
-              <h3 className="font-bold text-slate-900 text-lg mb-2">Zero Tracking & Privacy</h3>
-              <p className="text-sm text-slate-500 leading-relaxed">
-                No user accounts, tracking cookies, or history databases. Videos are streamed directly to your browser and never permanently stored on our disks.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
-              <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center text-red-600 font-bold mb-4">
-                📱
-              </div>
-              <h3 className="font-bold text-slate-900 text-lg mb-2">Cross-Platform Support</h3>
-              <p className="text-sm text-slate-500 leading-relaxed">
-                Works seamlessly in mobile browsers on iOS (Safari) and Android (Chrome), as well as on desktop computers without installing any software.
-              </p>
-            </div>
-          </div>
-
-          {/* Section 3: Educational Guide */}
-          <div className="border border-slate-200 rounded-2xl p-8 sm:p-10 bg-slate-50/50">
+          {/* Available Video Qualities */}
+          <div>
             <h3 className="text-xl font-bold text-slate-900 mb-4">
-              Educational Guide: How to Safely Download YouTube Content
+              Available Video Resolutions &amp; When to Use Them
             </h3>
-            <div className="space-y-4 text-sm text-slate-600 leading-relaxed">
-              <p>
-                Many online video converters subject visitors to deceptive popups, bundled adware, or intrusive notifications.
-                YTDL was engineered with modern web standards to provide a safe, lightweight, and clean environment for offline personal viewing.
-              </p>
-              <p>
-                <strong>Fair Use and Copyright Notice:</strong> Downloading videos is permitted for personal offline backups, research, fair use commentary, and non-commercial educational purposes. Content creators retain all copyright over their media. Please respect creator intellectual property and review our{" "}
-                <Link href="/terms" className="text-red-600 underline font-medium">
-                  Terms of Service
-                </Link>{" "}
-                and{" "}
-                <Link href="/privacy" className="text-red-600 underline font-medium">
-                  Privacy Policy
-                </Link>
-                .
-              </p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-5 rounded-xl bg-white border border-slate-200">
+                <div className="text-xs font-bold text-red-600 uppercase">Ultra HD</div>
+                <div className="font-bold text-slate-900 text-lg mt-0.5">4K (2160p) &amp; 1440p</div>
+                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Ideal for large desktop monitors, smart TVs, and archival footage where maximum pixel detail is required.
+                </p>
+              </div>
+              <div className="p-5 rounded-xl bg-white border border-slate-200">
+                <div className="text-xs font-bold text-red-600 uppercase">Full HD (Most Popular)</div>
+                <div className="font-bold text-slate-900 text-lg mt-0.5">1080p (1920×1080)</div>
+                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Balances sharp visual clarity with manageable file sizes for laptops, tablets, and smartphones.
+                </p>
+              </div>
+              <div className="p-5 rounded-xl bg-white border border-slate-200">
+                <div className="text-xs font-bold text-red-600 uppercase">Standard HD</div>
+                <div className="font-bold text-slate-900 text-lg mt-0.5">720p (1280×720)</div>
+                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Fast download times and compact storage footprint for mobile viewing and educational lectures.
+                </p>
+              </div>
+              <div className="p-5 rounded-xl bg-white border border-slate-200">
+                <div className="text-xs font-bold text-red-600 uppercase">Data Saver</div>
+                <div className="font-bold text-slate-900 text-lg mt-0.5">480p, 360p &amp; 240p</div>
+                <p className="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Minimizes bandwidth consumption on metered cellular connections or older hardware.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <RelatedTools />
+      {/* Section 3: Technical Architecture, Device Compatibility & Troubleshooting */}
+      <section
+        id="features"
+        aria-labelledby="architecture-heading"
+        className="py-14 sm:py-16 bg-white px-4"
+      >
+        <div className="max-w-5xl mx-auto space-y-12">
+          <div className="grid md:grid-cols-3 gap-6">
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+              <h2
+                id="architecture-heading"
+                className="font-bold text-slate-900 text-lg mb-2"
+              >
+                Lossless FFmpeg Remuxing
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Instead of re-encoding video frames (which degrades visual quality and wastes time), YTDL copies the original video and M4A audio packets into a fragmented MP4 stream on the fly.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+              <h2 className="font-bold text-slate-900 text-lg mb-2">
+                Cross-Platform Browser Support
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Tested on Windows, macOS, Linux, Android Chrome, and iOS/iPadOS Safari (iOS 13+ saves directly to the native Apple Files app and Share sheet).
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+              <h2 className="font-bold text-slate-900 text-lg mb-2">
+                Specialized Media Tools
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Need vertical clips or cover art? Switch to our{" "}
+                <Link href="/youtube-shorts-downloader" className="text-red-600 font-semibold hover:underline">
+                  YouTube Shorts Downloader
+                </Link>
+                ,{" "}
+                <Link href="/tiktok-video-downloader" className="text-red-600 font-semibold hover:underline">
+                  TikTok Video Downloader
+                </Link>
+                ,{" "}
+                <Link href="/youtube-to-mp3" className="text-red-600 font-semibold hover:underline">
+                  YouTube to MP3 Converter
+                </Link>
+                , or{" "}
+                <Link href="/youtube-thumbnail-downloader" className="text-red-600 font-semibold hover:underline">
+                  Thumbnail Grabber
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+
+          {/* Troubleshooting Box */}
+          <div className="border border-slate-200 rounded-2xl p-6 sm:p-8 bg-slate-50/70">
+            <h2 className="text-xl font-bold text-slate-900 mb-3">
+              Troubleshooting Common YouTube Download Issues
+            </h2>
+            <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed list-disc pl-5">
+              <li>
+                <strong>&ldquo;Please enter a valid YouTube video URL&rdquo;:</strong> Make sure you copied a direct video link (such as{" "}
+                <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">https://www.youtube.com/watch?v=...</code>,{" "}
+                <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">https://youtu.be/...</code>, or{" "}
+                <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">https://www.youtube.com/shorts/...</code>) rather than a channel homepage or search results URL.
+              </li>
+              <li>
+                <strong>Video unavailable, private, or age-restricted:</strong> YTDL can only inspect public videos. Private, unlisted-restricted, members-only, and active live streams cannot be extracted.
+              </li>
+              <li>
+                <strong>4K or 1080p option is missing:</strong> The downloader displays every resolution provided by the creator&apos;s original upload. If a video was uploaded in 720p, higher resolutions will not exist in the source manifest.
+              </li>
+              <li>
+                <strong>Need detailed device instructions?</strong> Read our{" "}
+                <Link href="/how-to-download-videos" className="text-red-600 font-semibold underline-offset-2 hover:underline">
+                  complete step-by-step video downloading guide
+                </Link>{" "}
+                or review our{" "}
+                <Link href="/terms" className="text-red-600 font-semibold underline-offset-2 hover:underline">
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link href="/privacy" className="text-red-600 font-semibold underline-offset-2 hover:underline">
+                  Privacy Policy
+                </Link>
+                .
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <FAQSection
+        faqs={homeFaqs}
+        title="YouTube Video Downloader — Frequently Asked Questions"
+        subtitle="Answers to common questions about HD stream remuxing, video codecs, browser compatibility, and copyright."
+      />
+
+      <RelatedTools currentPath="/" />
     </div>
   );
 }

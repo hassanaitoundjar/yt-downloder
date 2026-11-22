@@ -1,8 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { isYouTubeUrl } from "@/lib/utils";
-import { formatBytes, formatDuration } from "@/lib/utils";
+import { useState, useEffect, useRef } from "react";
+import {
+  isYouTubeUrl,
+  isTikTokUrl,
+  isSupportedVideoUrl,
+  getYouTubeId,
+  formatBytes,
+  formatDuration,
+} from "@/lib/utils";
 
 type VideoFormat = {
   format_id: string;
@@ -16,6 +22,7 @@ type VideoFormat = {
   tbr: number;
   hasAudio: boolean;
   hasVideo: boolean;
+  note?: string;
 };
 
 type VideoInfo = {
@@ -25,11 +32,13 @@ type VideoInfo = {
   duration: number | null;
   uploader: string | null;
   view_count: number | null;
+  platform?: "youtube" | "tiktok";
+  webpage_url?: string;
   formats: { video: VideoFormat[]; audio: VideoFormat[] };
 };
 
-type DownloadHistory = {
-  id: number;
+type LocalDownloadHistoryItem = {
+  id: string;
   title: string;
   url: string;
   format_id: string | null;
@@ -39,17 +48,68 @@ type DownloadHistory = {
   created_at: number;
 };
 
-export default function Downloader({
-  initialKind = "video",
-  title = "YouTube Video Downloader",
-  badge = "Free Tool • No sign-up",
-  description = "Download any YouTube video in HD, 4K, or SD. Free, instant, no software needed.",
-}: {
+const HISTORY_STORAGE_KEY = "ytdl_download_history_v1";
+const MAX_LOCAL_HISTORY = 25;
+
+function readBrowserHistory(): LocalDownloadHistoryItem[] {
+  try {
+    if (typeof window === "undefined") return [];
+    const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return (parsed as LocalDownloadHistoryItem[]).slice(0, MAX_LOCAL_HISTORY);
+    }
+  } catch {
+    // ignore localStorage read errors
+  }
+  return [];
+}
+
+function saveBrowserHistoryItem(
+  current: LocalDownloadHistoryItem[],
+  entry: Omit<LocalDownloadHistoryItem, "id" | "created_at">,
+): LocalDownloadHistoryItem[] {
+  const nowMs = Date.now();
+  const item: LocalDownloadHistoryItem = {
+    ...entry,
+    id: `${nowMs}-${current.length}`,
+    created_at: Math.floor(nowMs / 1000),
+  };
+  const updated = [item, ...current].slice(0, MAX_LOCAL_HISTORY);
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(updated));
+    }
+  } catch {
+    // ignore quota errors
+  }
+  return updated;
+}
+
+export interface DownloaderProps {
+  platform?: "youtube" | "tiktok" | "any";
   initialKind?: "video" | "audio";
   title?: string;
   badge?: string;
   description?: string;
-} = {}) {
+  placeholder?: string;
+  supportedText?: string;
+  chips?: string[];
+  showThumbnailGrid?: boolean;
+}
+
+export default function Downloader({
+  platform = "youtube",
+  initialKind = "video",
+  title = "YouTube Video Downloader",
+  badge = "Free Online Tool • No Sign-Up Required",
+  description = "Download public YouTube videos in 4K, 1080p, 720p MP4, WebM, or extract MP3 audio directly in your browser.",
+  placeholder,
+  supportedText,
+  chips,
+  showThumbnailGrid = false,
+}: DownloaderProps = {}) {
   const [url, setUrl] = useState("");
   const [info, setInfo] = useState<VideoInfo | null>(null);
   const [loading, setLoading] = useState(false);
@@ -57,22 +117,52 @@ export default function Downloader({
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [toast, setToast] = useState<{ message: string; type: string } | null>(null);
   const [activeKind, setActiveKind] = useState<"video" | "audio">(initialKind);
-  const [history, setHistory] = useState<DownloadHistory[]>([]);
+  const [history, setHistory] = useState<LocalDownloadHistoryItem[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [thumbDimensions, setThumbDimensions] = useState<
+    Record<string, { w: number; h: number; placeholder: boolean }>
+  >({});
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const escapeHtml = (str: string) =>
-    String(str ?? "").replace(/[&<>"']/g, (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c)
-    );
+  const defaultPlaceholder =
+    platform === "tiktok"
+      ? "Paste TikTok video link (e.g. https://www.tiktok.com/@user/video/...)..."
+      : "Paste YouTube video or Shorts link (e.g. https://www.youtube.com/watch?v=...)...";
+
+  const defaultSupportedText =
+    platform === "tiktok"
+      ? "Supports tiktok.com/@user/video/..., vm.tiktok.com, vt.tiktok.com, and tiktok.com/t/ links"
+      : "Supports youtube.com/watch?v=..., youtu.be/..., and youtube.com/shorts/... links";
+
+  const defaultChips =
+    platform === "tiktok"
+      ? ["HD MP4", "No Watermark", "1080p / 720p", "Original Audio (MP3 / M4A)", "iOS, Android & Desktop"]
+      : ["4K / 1080p / 720p", "MP4 (H.264 + AAC)", "WebM (VP9 / AV1)", "MP3 & M4A Audio", "HD Thumbnails"];
+
+  const validateUrl = (u: string): string | null => {
+    if (!u) {
+      return platform === "tiktok"
+        ? "Please paste a TikTok video link"
+        : "Please paste a YouTube video link";
+    }
+    if (platform === "tiktok" && !isTikTokUrl(u)) {
+      return "Please enter a valid TikTok video URL (e.g. tiktok.com/@user/video/... or vm.tiktok.com/...)";
+    }
+    if (platform === "youtube" && !isYouTubeUrl(u)) {
+      return "Please enter a valid YouTube video or Shorts URL";
+    }
+    if (!isSupportedVideoUrl(u)) {
+      return "Please enter a valid YouTube or TikTok video URL";
+    }
+    return null;
+  };
 
   const fetchInfo = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const u = url.trim();
-    if (!u) {
-      showToast("Please paste a YouTube link", "error");
-      return;
-    }
-    if (!isYouTubeUrl(u)) {
-      showToast("Please enter a valid YouTube video URL", "error");
+    const validationError = validateUrl(u);
+    if (validationError) {
+      showToast(validationError, "error");
       return;
     }
     setLoading(true);
@@ -82,30 +172,43 @@ export default function Downloader({
       if (!res.ok) throw new Error(data.error || "Failed to fetch video info");
       setInfo(data);
       setActiveKind(initialKind);
-    } catch (err: any) {
-      showToast(err.message || "Something went wrong", "error");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Something went wrong";
+      showToast(message, "error");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadHistory();
+    const id = window.setTimeout(() => {
+      setHistory(readBrowserHistory());
+    }, 0);
+    return () => {
+      window.clearTimeout(id);
+      abortControllerRef.current?.abort();
+    };
   }, []);
 
-  const loadHistory = async () => {
+  const recordLocalHistory = (entry: Omit<LocalDownloadHistoryItem, "id" | "created_at">) => {
+    setHistory((prev) => saveBrowserHistoryItem(prev, entry));
+  };
+
+  const clearLocalHistory = () => {
     try {
-      const res = await fetch("/api/history");
-      const data = await res.json();
-      setHistory(data);
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(HISTORY_STORAGE_KEY);
+      }
     } catch {
       // ignore
     }
+    setHistory([]);
+    showToast("Browser download history cleared", "success");
   };
 
   const showToast = (message: string, type = "success") => {
     setToast({ message, type });
-    setTimeout(() => setToast(null), 3500);
+    setTimeout(() => setToast(null), 4000);
   };
 
   const handlePaste = async () => {
@@ -123,20 +226,37 @@ export default function Downloader({
     }
   };
 
+  const cancelActiveDownload = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+  };
+
   const handleDownload = async (btn: HTMLButtonElement, f: VideoFormat) => {
-    const videoUrl = `https://youtu.be/${info?.id}`;
+    const trimmed = url.trim();
+    const videoUrl =
+      isYouTubeUrl(trimmed) && info?.id
+        ? `https://youtu.be/${info.id}`
+        : info?.webpage_url || trimmed;
+
     if (!videoUrl) {
       showToast("No download URL available", "error");
       return;
     }
+
+    cancelActiveDownload();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setDownloading(f.format_id);
     setDownloadProgress(0);
     btn.disabled = true;
-    btn.textContent = "Downloading...";
 
     try {
       const res = await fetch(
-        `/api/download?url=${encodeURIComponent(videoUrl)}&f=${encodeURIComponent(f.format_id)}`
+        `/api/download?url=${encodeURIComponent(videoUrl)}&f=${encodeURIComponent(f.format_id)}`,
+        { signal: controller.signal }
       );
       if (!res.ok) {
         const data = await res.json().catch(() => null);
@@ -148,7 +268,6 @@ export default function Downloader({
 
       const chunks: Uint8Array[] = [];
       let received = 0;
-      // The server remuxes on the fly, so it sends an estimate instead of Content-Length.
       const total =
         parseInt(res.headers.get("content-length") || "0", 10) ||
         parseInt(res.headers.get("x-expected-size") || "0", 10) ||
@@ -162,7 +281,6 @@ export default function Downloader({
           chunks.push(value);
           received += value.length;
           if (total > 0) {
-            // Estimates can be slightly off; never claim 100% before the stream ends.
             setDownloadProgress(Math.min(99, Math.round((received / total) * 100)));
           }
         }
@@ -176,68 +294,113 @@ export default function Downloader({
       a.href = downloadUrl;
       a.download = `${(info?.title || "video")
         .replace(/[^a-z0-9]+/gi, "-")
+        .replace(/^-|-$/g, "")
         .slice(0, 80)}.${f.ext}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(downloadUrl);
 
-      await fetch("/api/history", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: info?.title,
-          url: videoUrl,
-          format_id: f.format_id,
-          resolution: f.resolution,
-          ext: f.ext,
-          file_size: f.filesize,
-        }),
+      recordLocalHistory({
+        title: info?.title || "Downloaded Media",
+        url: videoUrl,
+        format_id: f.format_id,
+        resolution: f.resolution,
+        ext: f.ext,
+        file_size: f.filesize || received,
       });
-      loadHistory();
+
       showToast("Download complete");
-    } catch (err: any) {
-      showToast(err.message || "Download failed", "error");
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === "AbortError") {
+        showToast("Download cancelled", "error");
+      } else {
+        const message = err instanceof Error ? err.message : "Download failed";
+        showToast(message, "error");
+      }
     } finally {
+      abortControllerRef.current = null;
       setDownloading(null);
       setDownloadProgress(0);
       btn.disabled = false;
-      btn.textContent = `Download ${f.resolution}`;
     }
   };
 
   const formats =
     activeKind === "video" ? info?.formats.video : info?.formats.audio;
 
+  // Instant YouTube thumbnail variants when on Thumbnail Downloader or when YouTube ID is available
+  const ytId = getYouTubeId(url) || (info?.platform !== "tiktok" && info?.id?.length === 11 ? info.id : null);
+  const thumbnailVariants =
+    showThumbnailGrid && ytId
+      ? [
+          {
+            label: "Maximum Resolution (HD 16:9)",
+            code: "maxresdefault",
+            dimensions: "1280 × 720 or 1920 × 1080 px (16:9)",
+            url: `https://i.ytimg.com/vi/${ytId}/maxresdefault.jpg`,
+            width: 1280,
+            height: 720,
+          },
+          {
+            label: "Standard Definition (SD 4:3)",
+            code: "sddefault",
+            dimensions: "640 × 480 px (4:3 Letterboxed)",
+            url: `https://i.ytimg.com/vi/${ytId}/sddefault.jpg`,
+            width: 640,
+            height: 480,
+          },
+          {
+            label: "High Quality (HQ 4:3 — Always Available)",
+            code: "hqdefault",
+            dimensions: "480 × 360 px (4:3 Letterboxed)",
+            url: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`,
+            width: 480,
+            height: 360,
+          },
+          {
+            label: "Medium Quality (MQ 16:9 — Un-letterboxed)",
+            code: "mqdefault",
+            dimensions: "320 × 180 px (16:9 Widescreen)",
+            url: `https://i.ytimg.com/vi/${ytId}/mqdefault.jpg`,
+            width: 320,
+            height: 180,
+          },
+        ]
+      : null;
+
   return (
     <div className="bg-white text-slate-900">
       <section
         aria-labelledby="hero-heading"
-        className="bg-slate-50 border-b border-slate-200 py-10 sm:py-16 lg:py-20 px-4 text-center"
+        className="bg-slate-50 border-b border-slate-200 py-10 sm:py-14 lg:py-16 px-4 text-center"
       >
         <div className="max-w-4xl mx-auto">
-          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-red-600 bg-red-50 border border-red-100 rounded-full px-3 py-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-red-700 bg-red-50 border border-red-100 rounded-full px-3.5 py-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-red-600" aria-hidden="true" />
             {badge}
           </span>
           <h1
             id="hero-heading"
-            className="mt-4 sm:mt-6 text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 leading-tight"
+            className="mt-4 sm:mt-5 text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 leading-tight"
           >
             {title}
           </h1>
-          <p className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-slate-500 max-w-2xl mx-auto px-2">
+          <p className="mt-3 sm:mt-4 text-sm sm:text-base md:text-lg text-slate-600 max-w-2xl mx-auto px-2 leading-relaxed">
             {description}
           </p>
 
           <form
             onSubmit={fetchInfo}
             className="mt-6 sm:mt-8 max-w-2xl mx-auto"
-            aria-label="YouTube video URL input"
+            aria-label={`${title} URL input form`}
           >
             <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 p-1.5 sm:p-2 bg-white rounded-2xl border border-slate-300 shadow-sm focus-within:border-red-500 focus-within:ring-2 focus-within:ring-red-500/20 transition-all">
               <div className="relative flex-1 flex items-center">
-                <span className="absolute left-3.5 text-slate-400 pointer-events-none" aria-hidden="true">
+                <span
+                  className="absolute left-3.5 text-slate-400 pointer-events-none"
+                  aria-hidden="true"
+                >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path
                       strokeLinecap="round"
@@ -248,17 +411,17 @@ export default function Downloader({
                   </svg>
                 </span>
                 <label htmlFor="urlInput" className="sr-only">
-                  YouTube video URL
+                  {platform === "tiktok" ? "TikTok video URL" : "YouTube video URL"}
                 </label>
                 <input
                   id="urlInput"
                   type="url"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  placeholder="Paste YouTube video link..."
+                  placeholder={placeholder || defaultPlaceholder}
                   spellCheck={false}
                   autoComplete="off"
-                  className="w-full pl-11 pr-20 sm:pr-4 py-3 sm:py-3.5 text-base text-slate-900 rounded-xl outline-none bg-transparent placeholder:text-slate-400"
+                  className="w-full pl-11 pr-20 sm:pr-10 py-3 sm:py-3.5 text-base text-slate-900 rounded-xl outline-none bg-transparent placeholder:text-slate-400"
                   disabled={loading}
                   required
                 />
@@ -266,19 +429,20 @@ export default function Downloader({
                   <button
                     type="button"
                     onClick={handlePaste}
-                    className="absolute right-2 px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-lg transition sm:hidden"
-                    title="Paste from clipboard"
+                    className="absolute right-2 px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-lg transition sm:hidden min-h-[36px]"
+                    title="Paste link from clipboard"
                   >
-                    📋 Paste
+                    Paste
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setUrl("")}
-                    className="absolute right-2 p-1.5 text-slate-400 hover:text-slate-600 rounded-lg sm:hidden"
+                    aria-label="Clear URL input"
+                    className="absolute right-2 p-2 text-slate-400 hover:text-slate-600 rounded-lg"
                     title="Clear input"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                   </button>
@@ -291,60 +455,155 @@ export default function Downloader({
               >
                 {loading ? (
                   <>
-                    <svg className="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    <svg className="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
                     </svg>
-                    <span>Fetching...</span>
+                    <span>Fetching Streams...</span>
                   </>
                 ) : (
                   <>
-                    <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2.5"
+                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
+                      />
                     </svg>
-                    <span>Download Now</span>
+                    <span>{showThumbnailGrid ? "Fetch Thumbnails" : "Download Now"}</span>
                   </>
                 )}
               </button>
             </div>
-            <p className="mt-2.5 text-xs text-slate-400">Supports youtube.com, youtu.be, and YouTube Shorts</p>
+            <p className="mt-2.5 text-xs text-slate-600">
+              {supportedText || defaultSupportedText}
+            </p>
           </form>
 
-          <div className="mt-8 text-xs text-slate-500 flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <span>
-              <strong className="text-slate-800">4K</strong> • <strong className="text-slate-800">1080p</strong> •{" "}
-              <strong className="text-slate-800">720p</strong>
-            </span>
-            <span className="hidden sm:inline text-slate-300">|</span>
-            <span>
-              <strong className="text-slate-800">MP4</strong> • <strong className="text-slate-800">WebM</strong> •{" "}
-              <strong className="text-slate-800">Audio (MP3)</strong>
-            </span>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+            {(chips || defaultChips).map((chip) => (
+              <span
+                key={chip}
+                className="px-3 py-1 rounded-full border border-slate-200 bg-white text-xs text-slate-700 font-medium"
+              >
+                {chip}
+              </span>
+            ))}
           </div>
         </div>
       </section>
 
+      {thumbnailVariants && (
+        <section
+          aria-labelledby="thumbnail-resolutions-heading"
+          className="py-8 sm:py-10 px-4 border-b border-slate-200 bg-white"
+        >
+          <div className="max-w-5xl mx-auto">
+            <h2
+              id="thumbnail-resolutions-heading"
+              className="text-xl sm:text-2xl font-bold text-slate-900 mb-2"
+            >
+              Available YouTube Thumbnail Resolutions (Video ID: {ytId})
+            </h2>
+            <p className="text-sm text-slate-600 mb-6">
+              Right-click or tap any resolution button below to open and save the original JPEG cover image directly from YouTube&apos;s image servers.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              {thumbnailVariants.map((variant) => {
+                const detected = thumbDimensions[`${ytId}-${variant.code}`];
+                return (
+                  <article
+                    key={variant.code}
+                    className="border border-slate-200 rounded-2xl p-4 bg-slate-50 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                          {variant.label}
+                        </h3>
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-100">
+                          {detected && !detected.placeholder
+                            ? `${detected.w} × ${detected.h} px`
+                            : variant.dimensions}
+                        </span>
+                      </div>
+                      <img
+                        src={variant.url}
+                        alt={`${variant.label} (${variant.dimensions}) YouTube thumbnail preview for video ${ytId}`}
+                        width={variant.width}
+                        height={variant.height}
+                        loading="lazy"
+                        onLoad={(e) => {
+                          const img = e.currentTarget;
+                          if (img.naturalWidth > 0) {
+                            setThumbDimensions((prev) => ({
+                              ...prev,
+                              [`${ytId}-${variant.code}`]: {
+                                w: img.naturalWidth,
+                                h: img.naturalHeight,
+                                placeholder: img.naturalWidth <= 120,
+                              },
+                            }));
+                          }
+                        }}
+                        className="w-full aspect-video object-cover rounded-xl bg-slate-200 border border-slate-200 mb-3"
+                      />
+                      {detected?.placeholder && (
+                        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3">
+                          Note: This video was uploaded without a custom {variant.code} tier. Use <strong>hqdefault.jpg (480×360)</strong> or <strong>mqdefault.jpg (320×180)</strong> below.
+                        </p>
+                      )}
+                    </div>
+                    <a
+                      href={variant.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      download={`youtube-thumbnail-${ytId}-${variant.code}.jpg`}
+                      className="w-full text-center py-2.5 px-4 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800 transition min-h-[44px] flex items-center justify-center"
+                    >
+                      Download {variant.code}.jpg
+                    </a>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
       {info && (
-        <section id="results" aria-labelledby="results-heading" className="py-8 sm:py-12 px-4">
+        <section
+          id="results"
+          aria-labelledby="results-heading"
+          className="py-8 sm:py-12 px-4 border-b border-slate-200"
+        >
           <div className="max-w-5xl mx-auto">
             <h2 id="results-heading" className="sr-only">
-              Download results for {info.title}
+              Download options for {info.title}
             </h2>
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 mb-8 p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
-              <img
-                src={info.thumbnail || ""}
-                alt={info.title ? `Thumbnail for ${info.title}` : ""}
-                className="w-full sm:w-48 md:w-56 aspect-video rounded-xl object-cover bg-slate-200 shadow-sm"
-                loading="lazy"
-              />
+              {info.thumbnail && (
+                <img
+                  src={info.thumbnail}
+                  alt={`Video cover thumbnail for ${info.title}`}
+                  width={320}
+                  height={180}
+                  className="w-full sm:w-48 md:w-56 aspect-video rounded-xl object-cover bg-slate-200 shadow-sm"
+                  loading="lazy"
+                />
+              )}
               <div className="flex-1 min-w-0">
-                <h2 className="text-base sm:text-lg md:text-xl font-bold text-slate-900 line-clamp-2">
+                <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-red-700 bg-red-50 border border-red-100 rounded-full px-2.5 py-0.5 mb-1.5">
+                  {info.platform === "tiktok" ? "TikTok Media" : "YouTube Media"}
+                </span>
+                <h3 className="text-base sm:text-lg md:text-xl font-bold text-slate-900 line-clamp-2">
                   {info.title}
-                </h2>
-                <p className="mt-1 text-xs sm:text-sm text-slate-500 flex flex-wrap items-center gap-2">
+                </h3>
+                <p className="mt-1 text-xs sm:text-sm text-slate-600 flex flex-wrap items-center gap-2">
                   {[
-                    info.duration ? formatDuration(info.duration) : null,
-                    info.uploader,
+                    info.duration ? `Duration: ${formatDuration(info.duration)}` : null,
+                    info.uploader ? `Creator: ${info.uploader}` : null,
                     info.view_count ? `${info.view_count.toLocaleString()} views` : null,
                   ]
                     .filter(Boolean)
@@ -363,17 +622,19 @@ export default function Downloader({
                     target="_blank"
                     rel="noopener noreferrer"
                     download={`thumbnail-${info.id}.jpg`}
-                    className="flex-1 sm:flex-initial text-center px-4 py-2.5 text-xs sm:text-sm font-semibold bg-red-600 text-white rounded-xl hover:bg-red-700 transition"
+                    className="flex-1 sm:flex-initial text-center px-4 py-2.5 text-xs sm:text-sm font-semibold bg-red-600 text-white rounded-xl hover:bg-red-700 transition min-h-[42px] flex items-center justify-center"
                   >
-                    Save Thumbnail
+                    Save Cover Image
                   </a>
                 )}
                 <button
+                  type="button"
                   onClick={() => {
+                    cancelActiveDownload();
                     setInfo(null);
                     setUrl("");
                   }}
-                  className="flex-1 sm:flex-initial text-center px-4 py-2.5 text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-100 transition"
+                  className="flex-1 sm:flex-initial text-center px-4 py-2.5 text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 rounded-xl hover:bg-slate-100 transition min-h-[42px]"
                 >
                   Change URL
                 </button>
@@ -382,31 +643,35 @@ export default function Downloader({
 
             <div className="flex gap-2 mb-6 border-b border-slate-200 pb-2 overflow-x-auto">
               <button
+                type="button"
                 onClick={() => setActiveKind("video")}
-                className={`px-4 sm:px-5 py-2.5 text-sm font-bold rounded-xl transition whitespace-nowrap ${
+                className={`px-4 sm:px-5 py-2.5 text-sm font-bold rounded-xl transition whitespace-nowrap min-h-[44px] ${
                   activeKind === "video"
-                    ? "bg-red-50 text-red-600 border border-red-200"
+                    ? "bg-red-50 text-red-700 border border-red-200"
                     : "text-slate-600 hover:bg-slate-100"
                 }`}
                 aria-pressed={activeKind === "video"}
               >
-                🎬 Video MP4
+                Video Streams ({info.formats.video.length})
               </button>
               <button
+                type="button"
                 onClick={() => setActiveKind("audio")}
-                className={`px-4 sm:px-5 py-2.5 text-sm font-bold rounded-xl transition whitespace-nowrap ${
+                className={`px-4 sm:px-5 py-2.5 text-sm font-bold rounded-xl transition whitespace-nowrap min-h-[44px] ${
                   activeKind === "audio"
-                    ? "bg-red-50 text-red-600 border border-red-200"
+                    ? "bg-red-50 text-red-700 border border-red-200"
                     : "text-slate-600 hover:bg-slate-100"
                 }`}
                 aria-pressed={activeKind === "audio"}
               >
-                🎵 Audio (MP3)
+                Audio &amp; MP3 ({info.formats.audio.length})
               </button>
             </div>
 
             {formats && formats.length === 0 && (
-              <p className="text-center text-slate-500 py-12">No downloadable formats found for this video.</p>
+              <p className="text-center text-slate-600 py-12">
+                No downloadable {activeKind} formats found for this media item.
+              </p>
             )}
 
             {formats && formats.length > 0 && (
@@ -418,20 +683,21 @@ export default function Downloader({
                     <article
                       key={f.format_id}
                       className={`border rounded-xl p-4 sm:p-5 bg-white transition hover:shadow-md ${
-                        recommended ? "border-red-500 bg-red-50/40" : "border-slate-200"
+                        recommended ? "border-red-500 bg-red-50/30" : "border-slate-200"
                       }`}
                     >
-                      <div className="flex justify-between items-start mb-2">
+                      <div className="flex justify-between items-start mb-2 gap-2">
                         <span
-                          className={`text-xs font-bold px-2 py-1 rounded ${
-                            recommended ? "bg-red-600 text-white" : "bg-slate-100 text-slate-700"
+                          className={`text-xs font-bold px-2.5 py-1 rounded ${
+                            recommended ? "bg-red-600 text-white" : "bg-slate-100 text-slate-800"
                           }`}
                         >
-                          {isAudio ? "AUDIO" : f.resolution}
+                          {f.resolution}
                         </span>
-                        <span className="text-xs text-slate-500 font-medium">
+                        <span className="text-xs text-slate-600 font-medium">
                           {f.ext.toUpperCase()}
                           {!isAudio && f.fps ? ` • ${f.fps}fps` : ""}
+                          {f.note ? ` • ${f.note}` : ""}
                         </span>
                       </div>
                       <div className="text-sm font-semibold text-slate-600 mb-3">
@@ -439,6 +705,7 @@ export default function Downloader({
                       </div>
                       <div className="flex flex-col gap-2">
                         <button
+                          type="button"
                           disabled={downloading === f.format_id}
                           onClick={(e) => {
                             e.preventDefault();
@@ -446,21 +713,30 @@ export default function Downloader({
                           }}
                           className={`w-full min-h-[46px] py-2.5 sm:py-3 rounded-xl font-bold text-sm sm:text-base transition active:scale-[0.99] ${
                             downloading === f.format_id
-                              ? "bg-slate-300 text-slate-500 cursor-not-allowed"
+                              ? "bg-slate-300 text-slate-700 cursor-not-allowed"
                               : "bg-slate-900 text-white hover:bg-slate-800"
                           }`}
                         >
                           {downloading === f.format_id
                             ? `Downloading ${downloadProgress}%`
-                            : `Download ${isAudio ? "Audio" : f.resolution}`}
+                            : `Download ${f.resolution}`}
                         </button>
                         {downloading === f.format_id && (
-                          <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-red-600 transition-all duration-100"
-                              style={{ width: `${downloadProgress}%` }}
-                              aria-label="Download progress"
-                            />
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-red-600 transition-all duration-100"
+                                style={{ width: `${downloadProgress}%` }}
+                                aria-label="Download progress"
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={cancelActiveDownload}
+                              className="text-xs font-semibold text-red-600 hover:underline"
+                            >
+                              Cancel
+                            </button>
                           </div>
                         )}
                       </div>
@@ -473,173 +749,71 @@ export default function Downloader({
         </section>
       )}
 
+      {/* Browser-Local Download History (localStorage only — zero server database) */}
       <section
-        id="how-it-works"
-        aria-labelledby="how-it-works-heading"
-        className="py-12 sm:py-16 border-b border-slate-200 px-4"
+        id="history"
+        aria-labelledby="history-heading"
+        className="py-6 px-4 bg-white border-b border-slate-200"
       >
-        <div className="max-w-7xl mx-auto">
-          <h2 id="how-it-works-heading" className="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
-            From URL to download in seconds
-          </h2>
-          <p className="text-sm sm:text-base text-slate-500 mb-8 sm:mb-10">Paste, fetch, pick your quality.</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-8">
-            {[
-              {
-                num: "01",
-                title: "Paste the URL",
-                desc: "Copy the YouTube video link from your browser or app and paste it above.",
-              },
-              {
-                num: "02",
-                title: "Fetch download links",
-                desc: "We instantly retrieve all available quality and format options.",
-              },
-              {
-                num: "03",
-                title: "Pick your quality & download",
-                desc: "Choose 4K, 1080p, 720p, MP4, WebM — and hit Download.",
-              },
-            ].map((s) => (
-              <div key={s.num} className="p-5 sm:p-6 rounded-xl border border-slate-200 bg-white">
-                <div className="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center text-white text-xs font-bold mb-4">
-                  {s.num}
-                </div>
-                <h3 className="font-bold text-slate-900 mb-2 text-base">{s.title}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed">{s.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="features" aria-labelledby="features-heading" className="py-12 sm:py-16 bg-slate-50 px-4">
-        <div className="max-w-7xl mx-auto">
-          <h2 id="features-heading" className="text-xl sm:text-2xl font-bold text-slate-900 mb-2 text-center">
-            What you get
-          </h2>
-          <p className="text-sm sm:text-base text-slate-500 mb-8 sm:mb-12 text-center">
-            Everything you need, nothing you don't.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-            {[
-              { icon: "🎞️", title: "Multiple resolutions", desc: "4K, 1080p, 720p, 480p, 360p, and more." },
-              { icon: "📼", title: "Multiple formats", desc: "Choose between MP4, WebM, and audio." },
-              { icon: "🌐", title: "No software required", desc: "Works entirely in your browser." },
-              { icon: "⚡", title: "Fast & reliable", desc: "Direct download links in seconds." },
-            ].map((f) => (
-              <div key={f.title} className="p-5 sm:p-6 rounded-xl border border-slate-200 bg-white">
-                <span className="text-2xl mb-3 block" aria-hidden="true">
-                  {f.icon}
-                </span>
-                <h3 className="font-bold text-slate-900 mb-2 text-base">{f.title}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed">{f.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="formats" aria-labelledby="formats-heading" className="py-12 sm:py-16 border-b border-slate-200 px-4">
-        <div className="max-w-7xl mx-auto">
-          <h2 id="formats-heading" className="text-xl sm:text-2xl font-bold text-slate-900 mb-2 text-center">
-            Supported formats
-          </h2>
-          <p className="text-sm sm:text-base text-slate-500 mb-6 sm:mb-8 text-center">
-            Works with any public YouTube video.
-          </p>
-          <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
-            {["MP4", "WebM", "4K / 1080p / 720p", "480p / 360p / 240p", "144p", "AV1", "Audio-only"].map((chip) => (
-              <span
-                key={chip}
-                className="px-3.5 py-1.5 rounded-full border border-slate-200 bg-white text-xs sm:text-sm text-slate-600 font-medium"
-              >
-                {chip}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section id="history" aria-labelledby="history-heading" className="py-12 sm:py-16 px-4">
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-6">
-            <h2 id="history-heading" className="text-xl sm:text-2xl font-bold text-slate-900">
-              Your downloads
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="history-heading" className="text-sm font-bold text-slate-700">
+              Your Browser Download History ({history.length})
             </h2>
-            <button
-              onClick={loadHistory}
-              className="text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-900 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition"
-            >
-              Refresh
-            </button>
+            <div className="flex items-center gap-2">
+              {history.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setShowHistory(!showHistory)}
+                    aria-expanded={showHistory}
+                    className="text-xs font-semibold text-red-700 hover:text-red-800 px-3 py-1.5 rounded-lg hover:bg-red-50 transition"
+                  >
+                    {showHistory ? "Hide History" : "View Downloads"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={clearLocalHistory}
+                    className="text-xs font-semibold text-slate-600 hover:text-slate-900 px-3 py-1.5 rounded-lg hover:bg-slate-100 transition"
+                  >
+                    Clear History
+                  </button>
+                </>
+              )}
+            </div>
           </div>
           {history.length === 0 ? (
-            <p className="text-center text-slate-500 py-10 sm:py-12 text-sm sm:text-base">
-              No downloads yet. Download your first video above!
+            <p className="mt-1 text-xs text-slate-600">
+              No recent downloads saved in this browser. Completed downloads are listed locally on your device and never stored on our servers.
             </p>
           ) : (
-            <div className="space-y-3">
-              {history.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 p-4 rounded-xl border border-slate-200 bg-white"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-slate-900 text-sm sm:text-base truncate">
-                      {escapeHtml(item.title)}
+            showHistory && (
+              <div className="mt-4 space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                {history.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-slate-900 truncate">
+                        {item.title}
+                      </div>
+                      <div className="text-slate-600 truncate mt-0.5">{item.url}</div>
                     </div>
-                    <div className="text-xs text-slate-500 truncate mt-0.5">{item.url}</div>
-                    <div className="mt-1.5 text-xs text-slate-400 flex flex-wrap gap-x-2 gap-y-1">
+                    <div className="text-slate-700 font-medium flex flex-wrap gap-2 shrink-0">
                       {[
                         item.resolution,
                         item.ext ? item.ext.toUpperCase() : null,
                         item.file_size ? formatBytes(item.file_size) : null,
-                        new Date(item.created_at * 1000).toLocaleDateString(),
                       ]
                         .filter(Boolean)
-                        .map((detail, idx) => (
-                          <span key={idx} className="inline-flex items-center gap-1.5">
-                            {idx > 0 && <span>•</span>}
-                            {detail}
-                          </span>
-                        ))}
+                        .join(" • ")}
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )
           )}
-        </div>
-      </section>
-
-      <section id="faq" aria-labelledby="faq-heading" className="py-12 sm:py-16 bg-slate-50 px-4">
-        <div className="max-w-3xl mx-auto">
-          <h2 id="faq-heading" className="text-xl sm:text-2xl font-bold text-slate-900 mb-8 sm:mb-10 text-center">
-            Frequently asked questions
-          </h2>
-          <div className="space-y-3">
-            {[
-              {
-                q: "Is it free to download YouTube videos?",
-                a: "Yes, completely free. No account, no payment, no download limit.",
-              },
-              {
-                q: "What quality options are available?",
-                a: "All available resolutions, typically 144p up to 1080p or 4K depending on the upload.",
-              },
-              {
-                q: "Can I download private or age-restricted videos?",
-                a: "No. Only publicly accessible YouTube videos.",
-              },
-              {
-                q: "Is it legal?",
-                a: "For personal offline use generally accepted; redistribution or commercial use of copyrighted content may violate copyright law.",
-              },
-            ].map(({ q, a }) => (
-              <FAQItem key={q} q={q} a={a} />
-            ))}
-          </div>
         </div>
       </section>
 
@@ -652,31 +826,6 @@ export default function Downloader({
           aria-live="polite"
         >
           {toast.message}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FAQItem({ q, a }: { q: string; a: string }) {
-  const [open, setOpen] = useState(false);
-  const id = `faq-${q.toLowerCase().replace(/\s+/g, "-")}`;
-  return (
-    <div className="border border-slate-200 rounded-xl bg-white overflow-hidden transition-colors">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-4 sm:px-5 py-3.5 sm:py-4 text-left font-semibold text-slate-900 hover:bg-slate-50 transition min-h-[48px]"
-        aria-expanded={open}
-        aria-controls={id}
-      >
-        <span className="text-sm sm:text-base pr-3">{q}</span>
-        <span className={`text-slate-400 transition-transform text-lg shrink-0 ${open ? "rotate-180" : ""}`}>
-          ▾
-        </span>
-      </button>
-      {open && (
-        <div className="px-4 sm:px-5 pb-4 text-xs sm:text-sm text-slate-500 leading-relaxed" id={id}>
-          {a}
         </div>
       )}
     </div>

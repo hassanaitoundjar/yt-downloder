@@ -1,0 +1,33 @@
+services:
+  ytdl:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ytdl-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      MAX_CONCURRENT_DOWNLOADS: "6"
+      MAX_CONCURRENT_EXTRACTIONS: "8"
+      RATE_LIMIT_INFO_PER_MIN: "40"
+      RATE_LIMIT_DOWNLOAD_PER_MIN: "25"
+      CACHE_TTL_MS: "1200000"
+      MAX_CACHE_FILES: "200"
+      MAX_CACHE_BYTES: "52428800"
+      CACHE_DIR: "/tmp/ytdl-info-cache"
+    tmpfs:
+      - /tmp:size=256M,mode=1777
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1536M
+        reservations:
+          cpus: "0.5"
+          memory: 256M
+    security_opt:
+      - no-new-privileges:true
+

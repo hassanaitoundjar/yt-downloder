@@ -1,18 +1,64 @@
 import { spawn } from "node:child_process";
-import { mkdir, writeFile, rm } from "node:fs/promises";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import { mkdir, writeFile, rename, rm, readdir, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { isYouTubeUrl, getYouTubeId } from "./utils";
+import {
+  isYouTubeUrl,
+  isTikTokUrl,
+  isSupportedVideoUrl,
+  getYouTubeId,
+  getTikTokId,
+} from "./utils";
+import { validateExternalVideoUrl, verifyDnsNotPrivate } from "./security";
+import { metrics, logEvent } from "./logger";
 
-export { isYouTubeUrl };
+export { isYouTubeUrl, isTikTokUrl, isSupportedVideoUrl };
 
 const YTDLP = process.env.YTDLP_PATH || "yt-dlp";
 
-/** How long a fetched result is reused. YouTube's signed stream URLs stay valid for hours. */
-const CACHE_TTL_MS = 20 * 60 * 1000;
+/** How long a fetched result is reused. Signed stream URLs stay valid for hours. */
+export const CACHE_TTL_MS = Number(process.env.CACHE_TTL_MS) || 20 * 60 * 1000;
 /** Abort an extraction attempt that takes longer than this. */
-const EXTRACT_TIMEOUT_MS = 30 * 1000;
-const CACHE_DIR = path.join(os.tmpdir(), "ytdl-info-cache");
+const EXTRACT_TIMEOUT_MS = Number(process.env.EXTRACT_TIMEOUT_MS) || 30 * 1000;
+/** Maximum stdout buffer size for metadata JSON (5 MB) to prevent memory exhaustion. */
+const MAX_METADATA_STDOUT_BYTES = 5 * 1024 * 1024;
+/** Maximum number of cached JSON files on disk. */
+export const MAX_CACHE_FILES = Number(process.env.MAX_CACHE_FILES) || 200;
+/** Maximum total disk space used by cached JSON manifests (50 MB). */
+export const MAX_CACHE_BYTES = Number(process.env.MAX_CACHE_BYTES) || 50 * 1024 * 1024;
+export const CACHE_DIR = process.env.CACHE_DIR || path.join(os.tmpdir(), "ytdl-info-cache");
+
+export interface RawFormat {
+  format_id?: string | number;
+  ext?: string;
+  width?: number;
+  height?: number;
+  fps?: number;
+  vcodec?: string;
+  acodec?: string;
+  filesize?: number;
+  filesize_approx?: number;
+  tbr?: number;
+  abr?: number;
+  format_note?: string;
+  language_preference?: number;
+  _displayRes?: number;
+}
+
+export interface RawVideoInfo {
+  id?: string | number;
+  title?: string;
+  thumbnail?: string | null;
+  duration?: number | null;
+  uploader?: string | null;
+  channel?: string | null;
+  view_count?: number | null;
+  extractor?: string;
+  webpage_url?: string;
+  formats?: RawFormat[];
+}
 
 export interface VideoInfo {
   id: string;
@@ -21,6 +67,8 @@ export interface VideoInfo {
   duration: number | null;
   uploader: string | null;
   view_count: number | null;
+  platform: "youtube" | "tiktok";
+  webpage_url: string;
   formats: {
     video: FormatEntry[];
     audio: FormatEntry[];
@@ -39,61 +87,303 @@ export interface FormatEntry {
   tbr: number;
   hasAudio: boolean;
   hasVideo: boolean;
+  note?: string;
 }
 
 export interface CachedInfo {
   info: VideoInfo;
   /** Path to the raw yt-dlp JSON, reused via --load-info-json so downloads skip re-extraction. */
   infoJsonPath: string;
-  /** Best M4A audio track, merged into video-only MP4 formats. */
+  /** Best M4A/audio track, merged into video-only MP4 formats or converted to MP3. */
   bestM4aAudioId: string | null;
+  /** Best audio format ID of any codec for MP3 transcoding. */
+  bestAudioId: string | null;
   /** Formats that already contain both video and audio (no merge needed). */
   muxedFormatIds: Set<string>;
 }
 
 type CacheEntry = { expires: number; value: CachedInfo };
 
-// Survive Next.js dev hot-reloads by parking the cache on globalThis.
+// Survive Next.js dev hot-reloads by parking state on globalThis.
 const g = globalThis as unknown as {
   __ytInfoCache?: Map<string, CacheEntry>;
   __ytInflight?: Map<string, Promise<CachedInfo>>;
+  __ytCleanupTimer?: NodeJS.Timeout;
+  __ytActiveCacheLocks?: Map<string, number>;
 };
 const cache = (g.__ytInfoCache ??= new Map());
 const inflight = (g.__ytInflight ??= new Map());
+const activeCacheLocks = (g.__ytActiveCacheLocks ??= new Map());
+
+/**
+ * Ensures a candidate cache file path resides strictly inside CACHE_DIR (prevents path traversal).
+ */
+export function resolveSafeCachePath(identifier: string): string {
+  const safeName = String(identifier)
+    .replace(/[^a-zA-Z0-9_-]/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 80) || "media";
+  const resolvedDir = path.resolve(/*turbopackIgnore: true*/ CACHE_DIR);
+  const candidate = path.resolve(/*turbopackIgnore: true*/ resolvedDir, `${safeName}.json`);
+  if (!candidate.startsWith(resolvedDir + path.sep)) {
+    throw new Error("Invalid cache path");
+  }
+  return candidate;
+}
+
+/**
+ * Locks a cached `.json` file while an active download is reading it so background
+ * cache cleanup never deletes a file currently in use by yt-dlp.
+ */
+export function acquireCacheFileLock(filePath: string): () => void {
+  const cur = activeCacheLocks.get(filePath) ?? 0;
+  activeCacheLocks.set(filePath, cur + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const next = (activeCacheLocks.get(filePath) ?? 1) - 1;
+    if (next <= 0) activeCacheLocks.delete(filePath);
+    else activeCacheLocks.set(filePath, next);
+  };
+}
+
+export function isCacheFileLocked(filePath: string): boolean {
+  return (activeCacheLocks.get(filePath) ?? 0) > 0;
+}
+
+/**
+ * Writes JSON atomically using an unpredictable temporary filename and POSIX rename
+ * so concurrent readers never observe a half-written or corrupted JSON file.
+ */
+async function writeJsonAtomically(targetPath: string, data: unknown): Promise<boolean> {
+  try {
+    await mkdir(CACHE_DIR, { recursive: true });
+    const rand = crypto.randomBytes(8).toString("hex");
+    const tmpPath = `${targetPath}.${rand}.tmp`;
+    const serialized = JSON.stringify(data);
+    await writeFile(tmpPath, serialized, { mode: 0o600 });
+    await rename(tmpPath, targetPath);
+    return true;
+  } catch (err) {
+    logEvent("warn", "cache_write_failed", {
+      error: (err as Error)?.message || "Failed to write cache file",
+    });
+    return false;
+  }
+}
+
+export async function getCacheStats(): Promise<{
+  dir: string;
+  memoryEntries: number;
+  activeLocks: number;
+  diskFiles: number;
+  diskBytes: number;
+  maxCacheFiles: number;
+  maxCacheBytes: number;
+}> {
+  let diskFiles = 0;
+  let diskBytes = 0;
+  try {
+    const entries = await readdir(/*turbopackIgnore: true*/ CACHE_DIR);
+    for (const f of entries) {
+      if (!f.endsWith(".json")) continue;
+      try {
+        const st = await stat(/*turbopackIgnore: true*/ path.join(CACHE_DIR, f));
+        diskFiles++;
+        diskBytes += st.size;
+      } catch {
+        // ignore concurrently removed file
+      }
+    }
+  } catch {
+    // directory may not exist yet
+  }
+  return {
+    dir: CACHE_DIR,
+    memoryEntries: cache.size,
+    activeLocks: activeCacheLocks.size,
+    diskFiles,
+    diskBytes,
+    maxCacheFiles: MAX_CACHE_FILES,
+    maxCacheBytes: MAX_CACHE_BYTES,
+  };
+}
+
+/**
+ * Proactively sweeps expired entries and enforces bounded disk usage (MAX_CACHE_FILES & MAX_CACHE_BYTES).
+ * Never deletes a file currently locked by an active download.
+ */
+export async function cleanupExpiredCache(maxAgeMs = CACHE_TTL_MS): Promise<number> {
+  const now = Date.now();
+  let removed = 0;
+  metrics.totalCacheCleanups++;
+
+  for (const [k, entry] of cache.entries()) {
+    const p = entry.value.infoJsonPath;
+    if ((entry.expires <= now || !fs.existsSync(p)) && !isCacheFileLocked(p)) {
+      cache.delete(k);
+      await rm(p, { force: true }).catch(() => {});
+      removed++;
+    }
+  }
+
+  try {
+    const files = await readdir(/*turbopackIgnore: true*/ CACHE_DIR);
+    const survivors: { fullPath: string; mtimeMs: number; size: number }[] = [];
+
+    for (const file of files) {
+      const fullPath = path.join(CACHE_DIR, file);
+      if (isCacheFileLocked(fullPath)) continue;
+
+      // Clean up orphaned .tmp files older than 60s
+      if (file.endsWith(".tmp")) {
+        try {
+          const st = await stat(fullPath);
+          if (now - st.mtimeMs >= 60 * 1000) {
+            await rm(fullPath, { force: true });
+            removed++;
+          }
+        } catch {
+          // ignore
+        }
+        continue;
+      }
+
+      if (!file.endsWith(".json")) continue;
+      try {
+        const st = await stat(fullPath);
+        if (now - st.mtimeMs >= maxAgeMs) {
+          await rm(fullPath, { force: true });
+          removed++;
+        } else {
+          survivors.push({ fullPath, mtimeMs: st.mtimeMs, size: st.size });
+        }
+      } catch {
+        // file already removed
+      }
+    }
+
+    // Enforce bounded cache file count and total disk byte cap (evict oldest first)
+    survivors.sort((a, b) => a.mtimeMs - b.mtimeMs);
+    let totalBytes = survivors.reduce((acc, s) => acc + s.size, 0);
+    while (
+      survivors.length > 0 &&
+      (survivors.length > MAX_CACHE_FILES || totalBytes > MAX_CACHE_BYTES)
+    ) {
+      const oldest = survivors.shift()!;
+      if (!isCacheFileLocked(oldest.fullPath)) {
+        await rm(oldest.fullPath, { force: true }).catch(() => {});
+        totalBytes -= oldest.size;
+        removed++;
+      }
+    }
+  } catch {
+    // CACHE_DIR may not exist yet
+  }
+
+  return removed;
+}
+
+if (!g.__ytCleanupTimer) {
+  const timer = setInterval(() => {
+    cleanupExpiredCache().catch(() => {});
+  }, 5 * 60 * 1000);
+  if (typeof timer.unref === "function") timer.unref();
+  g.__ytCleanupTimer = timer;
+}
+
+function buildCachedInfo(raw: RawVideoInfo, trimmedUrl: string, infoJsonPath: string): CachedInfo {
+  const bestM4a = pickBestAudio(raw.formats || [], "m4a");
+  const bestAnyAudio = pickBestAudio(raw.formats || []);
+  const muxedFormatIds = new Set<string>(
+    (raw.formats || [])
+      .filter((f) => f.vcodec && f.vcodec !== "none" && f.acodec && f.acodec !== "none")
+      .map((f) => String(f.format_id)),
+  );
+  return {
+    info: normalize(raw, trimmedUrl),
+    infoJsonPath,
+    bestM4aAudioId: bestM4a?.format_id ? String(bestM4a.format_id) : null,
+    bestAudioId: bestM4a?.format_id
+      ? String(bestM4a.format_id)
+      : bestAnyAudio?.format_id
+        ? String(bestAnyAudio.format_id)
+        : null,
+    muxedFormatIds,
+  };
+}
 
 /**
  * Returns video info, reusing a cached result when available and sharing one
  * extraction between concurrent requests for the same video.
  */
 export async function getVideoInfo(url: string): Promise<CachedInfo> {
-  const key = getYouTubeId(url) ?? url;
+  const validation = validateExternalVideoUrl(url);
+  if (!validation.valid) {
+    throw new Error(validation.reason || "Invalid video URL");
+  }
+
+  const trimmedUrl = url.trim();
+  const parsedHost = new URL(validation.normalizedUrl || trimmedUrl).hostname;
+  const dnsCheck = await verifyDnsNotPrivate(parsedHost);
+  if (!dnsCheck.safe) {
+    throw new Error(dnsCheck.reason || "Blocked restricted network destination");
+  }
+
+  const key = getYouTubeId(trimmedUrl) ?? getTikTokId(trimmedUrl) ?? trimmedUrl;
+
+  cleanupExpiredCache().catch(() => {});
 
   const hit = cache.get(key);
-  if (hit && hit.expires > Date.now()) return hit.value;
-  if (hit) {
+  if (hit && hit.expires > Date.now() && fs.existsSync(hit.value.infoJsonPath)) {
+    return hit.value;
+  }
+  if (hit && !isCacheFileLocked(hit.value.infoJsonPath)) {
     cache.delete(key);
-    rm(hit.value.infoJsonPath, { force: true }).catch(() => { });
+    rm(hit.value.infoJsonPath, { force: true }).catch(() => {});
+  }
+
+  // Check disk cache with corrupted-cache recovery
+  const diskJsonPath = resolveSafeCachePath(key);
+  try {
+    const st = await stat(diskJsonPath);
+    if (Date.now() - st.mtimeMs < CACHE_TTL_MS) {
+      const content = await fs.promises.readFile(diskJsonPath, "utf8");
+      try {
+        const raw = JSON.parse(content);
+        const value = buildCachedInfo(raw, trimmedUrl, diskJsonPath);
+        const entry = { expires: st.mtimeMs + CACHE_TTL_MS, value };
+        cache.set(key, entry);
+        if (raw.id) cache.set(String(raw.id), entry);
+        return value;
+      } catch {
+        // Corrupted JSON cache file: delete and re-extract
+        logEvent("warn", "corrupted_cache_recovered", { key });
+        await rm(diskJsonPath, { force: true }).catch(() => {});
+      }
+    }
+  } catch {
+    // not cached on disk or expired
   }
 
   const pending = inflight.get(key);
   if (pending) return pending;
 
   const p = (async () => {
-    const raw = await extractRaw(url);
-    await mkdir(CACHE_DIR, { recursive: true });
-    const infoJsonPath = path.join(CACHE_DIR, `${raw.id || key}.json`);
-    await writeFile(infoJsonPath, JSON.stringify(raw));
-    const value: CachedInfo = {
-      info: normalize(raw),
-      infoJsonPath,
-      bestM4aAudioId: pickBestAudio(raw.formats || [], "m4a")?.format_id ?? null,
-      muxedFormatIds: new Set(
-        (raw.formats || [])
-          .filter((f: any) => f.vcodec && f.vcodec !== "none" && f.acodec && f.acodec !== "none")
-          .map((f: any) => String(f.format_id)),
-      ),
-    };
-    cache.set(key, { expires: Date.now() + CACHE_TTL_MS, value });
+    const raw = await extractRaw(validation.normalizedUrl || trimmedUrl);
+    const infoJsonPath = resolveSafeCachePath(String(raw.id || key));
+    await writeJsonAtomically(infoJsonPath, raw);
+
+    const value = buildCachedInfo(raw, trimmedUrl, infoJsonPath);
+    const entry = { expires: Date.now() + CACHE_TTL_MS, value };
+    cache.set(key, entry);
+    if (raw.id) {
+      cache.set(String(raw.id), entry);
+      if (isTikTokUrl(trimmedUrl)) {
+        cache.set(`tt-${raw.id}`, entry);
+      }
+    }
     return value;
   })().finally(() => inflight.delete(key));
 
@@ -106,7 +396,24 @@ export async function extractInfo(url: string): Promise<VideoInfo> {
   return (await getVideoInfo(url)).info;
 }
 
-function runExtract(url: string, extraArgs: string[]): Promise<any> {
+function terminateChildGracefully(proc: ReturnType<typeof spawn>): void {
+  try {
+    if (proc.exitCode !== null || proc.killed) return;
+    proc.kill("SIGTERM");
+    const killTimer = setTimeout(() => {
+      try {
+        if (proc.exitCode === null) proc.kill("SIGKILL");
+      } catch {
+        // already exited
+      }
+    }, 1000);
+    if (typeof killTimer.unref === "function") killTimer.unref();
+  } catch {
+    // already exited
+  }
+}
+
+function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
   return new Promise((resolve, reject) => {
     const args = [
       "--dump-json",
@@ -114,20 +421,51 @@ function runExtract(url: string, extraArgs: string[]): Promise<any> {
       "--no-warnings",
       "--no-check-certificates",
       ...extraArgs,
+      "--",
       url,
     ];
-    const proc = spawn(YTDLP, args);
+    const proc = spawn(/*turbopackIgnore: true*/ YTDLP, args, {
+      shell: false,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    metrics.activeChildProcesses++;
+    let decremented = false;
+    const decProc = () => {
+      if (!decremented) {
+        decremented = true;
+        metrics.activeChildProcesses = Math.max(0, metrics.activeChildProcesses - 1);
+      }
+    };
+
     let stdout = "";
     let stderr = "";
+    let stdoutBytes = 0;
+    let abortedForSize = false;
+
     const timer = setTimeout(() => {
-      proc.kill("SIGKILL");
-      reject(new Error("Timed out while contacting YouTube. Please try again."));
+      terminateChildGracefully(proc);
+      reject(new Error("Timed out while contacting the media server. Please try again."));
     }, EXTRACT_TIMEOUT_MS);
 
-    proc.stdout?.on("data", (d: Buffer) => (stdout += d.toString()));
-    proc.stderr?.on("data", (d: Buffer) => (stderr += d.toString()));
+    proc.stdout?.on("data", (d: Buffer) => {
+      stdoutBytes += d.length;
+      if (stdoutBytes > MAX_METADATA_STDOUT_BYTES) {
+        abortedForSize = true;
+        terminateChildGracefully(proc);
+        return;
+      }
+      stdout += d.toString();
+    });
+    proc.stderr?.on("data", (d: Buffer) => {
+      if (stderr.length < 16384) stderr += d.toString();
+    });
     proc.on("close", (code: number | null) => {
       clearTimeout(timer);
+      decProc();
+      if (abortedForSize) {
+        reject(new Error("Media metadata exceeded maximum allowed size"));
+        return;
+      }
       if (code !== 0 || !stdout.trim()) {
         reject(new Error(stderr.trim() || `yt-dlp exited with code ${code}`));
         return;
@@ -135,23 +473,25 @@ function runExtract(url: string, extraArgs: string[]): Promise<any> {
       try {
         resolve(JSON.parse(stdout));
       } catch {
-        reject(new Error("Failed to parse yt-dlp output"));
+        reject(new Error("Failed to parse media metadata output"));
       }
     });
     proc.on("error", (err: Error) => {
       clearTimeout(timer);
+      decProc();
       reject(err);
     });
   });
 }
 
-async function extractRaw(url: string): Promise<any> {
-  // `embedded` returns the full HD format list; `android` only returns a single 360p
-  // stream, so it is kept purely as a fallback. Skipping HLS removes manifests we never use.
-  const attempts = [
-    ["--extractor-args", "youtube:player_client=embedded;skip=hls"],
-    ["--extractor-args", "youtube:player_client=android"],
-  ];
+async function extractRaw(url: string): Promise<RawVideoInfo> {
+  const attempts = isYouTubeUrl(url)
+    ? [
+        ["--extractor-args", "youtube:player_client=embedded;skip=hls"],
+        ["--extractor-args", "youtube:player_client=android"],
+      ]
+    : [[]];
+
   let lastErr: Error | null = null;
   for (const extra of attempts) {
     try {
@@ -167,14 +507,10 @@ async function extractRaw(url: string): Promise<any> {
   throw lastErr || new Error("Failed to extract video information");
 }
 
-const sizeOf = (f: any): number => f?.filesize || f?.filesize_approx || 0;
+const sizeOf = (f: RawFormat | null | undefined): number =>
+  f?.filesize || f?.filesize_approx || 0;
 
-/**
- * Some videos expose several copies of each audio track (e.g. "140-0" … "140-7" for
- * dubbed languages). Prefer the original-language track, then the highest bitrate.
- * Falls back to any audio codec if the preferred ext is unavailable.
- */
-function pickBestAudio(formats: any[], ext?: string): any | null {
+function pickBestAudio(formats: RawFormat[], ext?: string): RawFormat | null {
   const prefer = formats.filter(
     (f) =>
       f.vcodec === "none" &&
@@ -194,90 +530,143 @@ function pickBestAudio(formats: any[], ext?: string): any | null {
   return pool[0] ?? null;
 }
 
-/** Lower is better: H.264 MP4 plays everywhere, then other MP4 codecs, then WebM. */
-function compatRank(f: any): number {
-  if (f.ext === "mp4" && String(f.vcodec).startsWith("avc1")) return 0;
+function compatRank(f: RawFormat): number {
+  const note = String(f.format_note || "").toLowerCase();
+  const isWatermarked = note.includes("watermark") || f.format_id === "download";
+  if (isWatermarked) return 3;
+  const vcodec = String(f.vcodec || "").toLowerCase();
+  if (f.ext === "mp4" && (vcodec.startsWith("avc1") || vcodec === "h264")) return 0;
   if (f.ext === "mp4") return 1;
   return 2;
 }
 
-function normalize(raw: any): VideoInfo {
-  const formats = (raw.formats || []).filter((f: any) => f.ext && f.format_id);
-  const bestM4a = pickBestAudio(formats, "m4a");
+export function normalize(raw: RawVideoInfo, originalUrl = ""): VideoInfo {
+  const isTikTok = isTikTokUrl(originalUrl) || String(raw.extractor || "").toLowerCase().includes("tiktok");
+  const platform: "youtube" | "tiktok" = isTikTok ? "tiktok" : "youtube";
 
-  const byRes = new Map<number, any>();
+  const formats = (raw.formats || []).filter(
+    (f) =>
+      Boolean(f.ext) &&
+      Boolean(f.format_id) &&
+      f.vcodec !== "bytevc2" &&
+      !String(f.format_note || "").includes("UNPLAYABLE"),
+  );
+  const bestM4a = pickBestAudio(formats, "m4a");
+  const bestAnyAudio = pickBestAudio(formats);
+
+  const byRes = new Map<number, RawFormat & { _displayRes: number }>();
   for (const f of formats) {
-    if (!f.vcodec || f.vcodec === "none" || !f.height) continue;
-    const cur = byRes.get(f.height);
+    if (!f.vcodec || f.vcodec === "none") continue;
+    const rawHeight = f.height || 0;
+    const rawWidth = f.width || 0;
+    const displayRes =
+      rawHeight && rawWidth ? Math.min(rawHeight, rawWidth) : rawHeight || rawWidth;
+    if (!displayRes) continue;
+
+    const cur = byRes.get(displayRes);
     if (
       !cur ||
       compatRank(f) < compatRank(cur) ||
       (compatRank(f) === compatRank(cur) && (f.tbr || 0) > (cur.tbr || 0))
     ) {
-      byRes.set(f.height, f);
+      byRes.set(displayRes, { ...f, _displayRes: displayRes });
+    }
+  }
+
+  if (byRes.size === 0) {
+    const fallbackVideos = formats.filter((f) => Boolean(f.vcodec) && f.vcodec !== "none");
+    fallbackVideos.sort((a, b) => compatRank(a) - compatRank(b) || (b.tbr || 0) - (a.tbr || 0));
+    if (fallbackVideos[0]) {
+      byRes.set(720, { ...fallbackVideos[0], _displayRes: 720 });
     }
   }
 
   const video: FormatEntry[] = [...byRes.values()]
-    .sort((a, b) => b.height - a.height)
+    .sort((a, b) => b._displayRes - a._displayRes)
     .map((f) => {
       const hasAudio = !!f.acodec && f.acodec !== "none";
-      // Video-only streams are merged with audio on download, so show the combined size.
       const filesize = sizeOf(f) + (hasAudio ? 0 : sizeOf(bestM4a));
+      const isWatermarked =
+        String(f.format_note || "").toLowerCase().includes("watermark") ||
+        f.format_id === "download";
       return {
-        format_id: f.format_id,
-        ext: hasAudio ? f.ext : "mp4",
-        resolution: `${f.height}p`,
-        height: f.height,
+        format_id: String(f.format_id),
+        ext: hasAudio ? String(f.ext || "mp4") : "mp4",
+        resolution: `${f._displayRes}p`,
+        height: f._displayRes,
         fps: f.fps || 0,
-        vcodec: f.vcodec,
-        acodec: hasAudio ? f.acodec : bestM4a?.acodec ?? "none",
+        vcodec: String(f.vcodec || "h264"),
+        acodec: hasAudio ? String(f.acodec) : bestM4a?.acodec ?? "aac",
         filesize: sizeOf(f) ? filesize : 0,
         tbr: f.tbr || 0,
-        // Every listed video format ends up with sound (natively or merged).
         hasAudio: hasAudio || !!bestM4a,
         hasVideo: true,
+        note: isTikTok ? (isWatermarked ? "Watermarked" : "No Watermark") : undefined,
       };
     });
 
-  // One entry per audio stream family (drop the "-1"… language duplicates).
   const seen = new Set<string>();
-  const audio: FormatEntry[] = formats
-    .filter((f: any) => f.vcodec === "none" && f.acodec && f.acodec !== "none")
+  const nativeAudio: FormatEntry[] = formats
+    .filter((f) => f.vcodec === "none" && Boolean(f.acodec) && f.acodec !== "none")
     .sort(
-      (a: any, b: any) =>
+      (a, b) =>
         (b.language_preference ?? -1) - (a.language_preference ?? -1) ||
         (b.abr || b.tbr || 0) - (a.abr || a.tbr || 0),
     )
-    .filter((f: any) => {
+    .filter((f) => {
       const base = String(f.format_id).split("-")[0];
       if (seen.has(base)) return false;
       seen.add(base);
       return true;
     })
-    .sort((a: any, b: any) => (b.abr || b.tbr || 0) - (a.abr || a.tbr || 0))
+    .sort((a, b) => (b.abr || b.tbr || 0) - (a.abr || a.tbr || 0))
     .slice(0, 3)
-    .map((f: any) => ({
-      format_id: f.format_id,
-      ext: f.ext,
-      resolution: "Audio",
+    .map((f) => ({
+      format_id: String(f.format_id),
+      ext: String(f.ext || "m4a"),
+      resolution: `Audio (${String(f.ext).toUpperCase()})`,
       height: 0,
       fps: 0,
       vcodec: "none",
-      acodec: f.acodec,
+      acodec: String(f.acodec || "aac"),
       filesize: sizeOf(f),
       tbr: f.abr || f.tbr || 0,
       hasAudio: true,
       hasVideo: false,
     }));
 
+  const audio: FormatEntry[] = [];
+
+  const mp3Source = bestM4a || bestAnyAudio || video[0];
+  if (mp3Source) {
+    const hasNativeMp3 = nativeAudio.some((a) => a.ext === "mp3");
+    if (!hasNativeMp3) {
+      audio.push({
+        format_id: `${mp3Source.format_id}-mp3`,
+        ext: "mp3",
+        resolution: "MP3 Audio (192kbps)",
+        height: 0,
+        fps: 0,
+        vcodec: "none",
+        acodec: "mp3",
+        filesize: sizeOf(bestM4a || bestAnyAudio),
+        tbr: 192,
+        hasAudio: true,
+        hasVideo: false,
+      });
+    }
+  }
+  audio.push(...nativeAudio);
+
   return {
-    id: raw.id,
-    title: raw.title || "YouTube Video",
+    id: String(raw.id || ""),
+    title: raw.title || (isTikTok ? "TikTok Video" : "YouTube Video"),
     thumbnail: raw.thumbnail ?? null,
     duration: raw.duration ?? null,
-    uploader: raw.uploader ?? null,
+    uploader: raw.uploader || raw.channel || null,
     view_count: raw.view_count ?? null,
+    platform,
+    webpage_url: raw.webpage_url || originalUrl,
     formats: { video, audio },
   };
 }

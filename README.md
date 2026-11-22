@@ -20,19 +20,19 @@
 
 ## ✨ Features
 
-- 🎥 **High-Definition Video Downloads**: Supports resolutions from 144p up to 1080p, 2K, and 4K (60fps supported).
-- 🎬 **Dedicated YouTube Shorts Downloader**: Clean vertical video extraction without watermarks or quality degradation.
-- 🎵 **YouTube to MP3 / Audio Extractor**: Extract crisp audio tracks (up to 320kbps) in MP3 and M4A formats.
-- 🖼️ **Full-Resolution Thumbnail Grabber**: One-click download of original `maxresdefault` (1080p) cover images.
-- ⚡ **Ultra-Fast In-Memory & Disk Caching**: Eliminates redundant metadata extraction by reusing cache for repeat lookups and downloads.
+- 🎥 **High-Definition Video Downloads**: Supports resolutions from 144p up to 1080p, 2K, and 4K (60fps supported) with lossless FFmpeg fragmented-MP4 remuxing.
+- 🎬 **Dedicated YouTube Shorts Downloader**: Clean vertical 9:16 video extraction without watermarks or quality degradation.
+- 📱 **TikTok Video Downloader (No Watermark)**: Download public TikTok videos (`tiktok.com`, `vm.tiktok.com`, `vt.tiktok.com`) in Full HD MP4 without watermarks or extract original TikTok sounds.
+- 🎵 **YouTube to MP3 / Audio Extractor**: Transcode audio in real time to 192kbps LAME MP3 or extract native zero-generation-loss M4A (AAC) and WebM (Opus) streams.
+- 🖼️ **4-Tier Full-Resolution Thumbnail Grabber**: Instant preview and one-click download of `maxresdefault` (1920×1080), `sddefault` (640×480), `hqdefault` (480×360), and `mqdefault` (320×180) cover images.
+- ⚡ **Ultra-Fast In-Memory & Disk Caching**: Eliminates redundant metadata extraction by reusing cached manifests for repeat lookups and downloads.
 - 🔄 **On-the-Fly Remuxing & Streaming**: Utilizes `yt-dlp` and `ffmpeg` pipelines to stream merged video + audio directly to the browser with accurate real-time progress indicators.
-- 📜 **Download History**: Stores user download logs locally using high-performance SQLite (`better-sqlite3`).
-- 🔍 **Production-Grade SEO & GEO**:
-  - Full Schema.org JSON-LD structured data (`Organization`, `WebSite`, `WebApplication`, `BreadcrumbList`, `FAQPage`).
-  - Dynamic XML Sitemaps (`/sitemap.xml`) and Crawler Controls (`/robots.txt`).
-  - Server-rendered metadata with canonical URL management.
-  - Semantic HTML5 layout and accessibility.
-- 📱 **Mobile & Desktop Responsive**: Beautiful modern UI built with Tailwind CSS v4 and fluid interactions.
+- 📜 **Browser-Local Download History**: Optional client-side history stored in `localStorage` with one-click clearing (100% database-free server architecture).
+- 🔍 **Production-Grade SEO & GEO Architecture**:
+  - Truthful Schema.org JSON-LD structured data (`Organization`, `WebSite`, `WebApplication`, `BreadcrumbList`, `HowTo`, and 1:1 visible `FAQPage`).
+  - Deterministic XML Sitemap (`/sitemap.xml`), Crawler Controls (`/robots.txt`), and `X-Robots-Tag` API protection.
+  - 100% unique server-rendered SEO content across all tool and guide routes (`/how-to-download-videos`, `/faq`, `/about`).
+  - Automated SEO verification suite (`npm run test:seo` — 698 automated checks).
 
 ---
 
@@ -41,7 +41,7 @@
 - **Framework**: [Next.js 16](https://nextjs.org/) (App Router, Turbopack)
 - **Frontend**: [React 19](https://react.dev/), [Tailwind CSS v4](https://tailwindcss.com/)
 - **Core Engine**: [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) & [`FFmpeg`](https://ffmpeg.org/)
-- **Database**: [`better-sqlite3`](https://github.com/WiseLibs/better-sqlite3)
+- **Storage**: 100% Database-Free (Ephemeral `/tmp` JSON manifest cache + browser `localStorage`)
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
 
 ---
@@ -99,11 +99,24 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser to start using the downloader.
 
-### 5. Build for production
+### 5. Build for production & run SEO verification
 ```bash
 npm run build
+npm run test:seo
 npm start
 ```
+
+---
+
+## 📚 SEO Engineering Documentation
+
+Detailed documentation for technical SEO, keyword strategy, content architecture, and Google Search Console monitoring is located in `docs/`:
+
+- [`docs/seo-audit.md`](docs/seo-audit.md) — Pre-implementation technical & on-page SEO audit report and issue resolution ledger
+- [`docs/seo-keyword-strategy.md`](docs/seo-keyword-strategy.md) — Keyword clusters, search intent mapping, and cannibalization rules
+- [`docs/seo-implementation.md`](docs/seo-implementation.md) — Technical SEO architecture, metadata, canonicals, JSON-LD, and internal linking map
+- [`docs/seo-content-strategy.md`](docs/seo-content-strategy.md) — Page-by-page editorial blueprint and programmatic expansion guidelines
+- [`docs/google-search-console-guide.md`](docs/google-search-console-guide.md) — Domain verification, sitemap submission, and CWV/performance monitoring
 
 ---
 
@@ -116,7 +129,7 @@ yt-downloader-nextjs/
 │   ├── app/                # Next.js 16 App Router pages and APIs
 │   │   ├── api/
 │   │   │   ├── download/   # Streaming remuxing download handler
-│   │   │   ├── history/    # SQLite download history API
+│   │   │   ├── health/     # Operational health & telemetry endpoint
 │   │   │   └── info/       # Video metadata extraction endpoint
 │   │   ├── contact/        # Contact & support page
 │   │   ├── privacy/        # Privacy policy page
@@ -135,10 +148,11 @@ yt-downloader-nextjs/
 │   │   ├── RelatedTools.tsx    # Internal navigation tool cards
 │   │   └── StructuredData.tsx  # SSR Schema.org JSON-LD generator
 │   └── lib/                # Utility modules
-│       ├── db.ts           # SQLite database connection & schema
+│       ├── logger.ts       # Structured JSON logging & operational metrics
+│       ├── security.ts     # SSRF protection, rate limiting & concurrency control
 │       ├── seo-config.ts   # Centralized SEO constants & domain settings
 │       ├── utils.ts        # Formatting & URL parsing helpers
-│       └── yt-dlp.ts       # yt-dlp wrapper with caching & error handling
+│       └── yt-dlp.ts       # yt-dlp wrapper with atomic caching & error handling
 ├── next.config.ts          # Next.js configuration
 ├── package.json            # Scripts & dependencies
 └── tsconfig.json           # TypeScript configuration

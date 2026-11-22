@@ -1,16 +1,19 @@
 {
   "name": "yt-downloader-nextjs",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:seo": "node scripts/seo-test.mjs",
+    "test:e2e": "node scripts/e2e-validation.mjs",
+    "test:load": "node scripts/load-test.mjs",
+    "test:network": "node scripts/network-validation.mjs",
+    "test:security": "node scripts/security-test.mjs"
   },
   "dependencies": {
-    "@types/better-sqlite3": "^9.6.0",
-    "better-sqlite3": "^13.0.3",
     "next": "16.4.2",
     "react": "19.3.0",
     "react-dom": "19.3.0"

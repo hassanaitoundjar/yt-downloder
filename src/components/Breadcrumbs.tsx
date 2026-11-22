@@ -1,6 +1,6 @@
-"use client";
+import Link from "next/link";
 
-interface BreadcrumbItem {
+export interface BreadcrumbItem {
   label: string;
   href: string;
 }
@@ -13,13 +13,13 @@ export default function Breadcrumbs({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="flex items-center gap-2 text-xs text-slate-500 mb-4 px-4 sm:px-6 lg:px-8"
+      className="flex items-center gap-2 text-xs text-slate-500 py-3 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full"
     >
-      <ol className="flex flex-wrap items-center gap-2 text-slate-400">
+      <ol className="flex flex-wrap items-center gap-2 text-slate-500">
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
-            <li key={`${item.href}-${index}`} className="flex items-center gap-1">
+            <li key={`${item.href}-${index}`} className="flex items-center gap-1.5">
               {index > 0 && (
                 <svg
                   className="w-3 h-3 text-slate-400 shrink-0"
@@ -37,14 +37,16 @@ export default function Breadcrumbs({
                 </svg>
               )}
               {isLast ? (
-                <span className="text-slate-900 font-medium">{item.label}</span>
+                <span aria-current="page" className="text-slate-900 font-semibold">
+                  {item.label}
+                </span>
               ) : (
-                <a
+                <Link
                   href={item.href}
-                  className="hover:text-slate-900 transition-colors"
+                  className="hover:text-slate-900 underline-offset-2 hover:underline transition-colors"
                 >
                   {item.label}
-                </a>
+                </Link>
               )}
             </li>
           );

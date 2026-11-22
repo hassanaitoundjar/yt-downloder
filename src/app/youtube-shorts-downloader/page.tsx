@@ -1,45 +1,74 @@
 import { Metadata } from "next";
+import Link from "next/link";
+import Breadcrumbs from "@/components/Breadcrumbs";
 import Downloader from "@/components/Downloader";
-import StructuredData from "@/components/StructuredData";
+import StructuredData, { type FAQEntry } from "@/components/StructuredData";
+import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
 import { siteConfig } from "@/lib/seo-config";
 
 export const metadata: Metadata = {
-  title: "YouTube Shorts Downloader - Free HD MP4 Video Download",
+  title: "YouTube Shorts Downloader - Save HD 1080p Vertical MP4 Videos",
   description:
-    "Download YouTube Shorts videos in HD 1080p MP4 format with crystal-clear audio. Free, instant online Shorts downloader with no watermark or app required.",
+    "Download public YouTube Shorts in full HD 1080p (1080x1920) MP4 with original stereo audio and no added watermarks. Free online Shorts downloader for iPhone, Android, and PC.",
   alternates: {
     canonical: "/youtube-shorts-downloader",
   },
   openGraph: {
-    title: "YouTube Shorts Downloader - Free HD MP4 Video Download",
+    title: "YouTube Shorts Downloader - Save HD 1080p Vertical MP4 Videos",
     description:
-      "Download YouTube Shorts videos in HD 1080p MP4 format with crystal-clear audio. Free, instant online Shorts downloader.",
+      "Download public YouTube Shorts in full HD 1080p vertical MP4 format with synchronized audio. Free and browser-based.",
     url: `${siteConfig.url}/youtube-shorts-downloader`,
     type: "website",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "YouTube Shorts Downloader - Free HD MP4 Download",
+    description:
+      "Save vertical 9:16 YouTube Shorts in 1080p MP4 with audio directly in your browser.",
+  },
 };
 
-const shortsFaqs = [
+const shortsFaqs: FAQEntry[] = [
   {
-    question: "How do I download YouTube Shorts on mobile or PC?",
+    question: "How do I download YouTube Shorts on iPhone, Android, or PC?",
     answer:
-      "Simply copy the YouTube Shorts link from your browser or the YouTube app (tap Share > Copy link), paste it into the input box above, and click Download Now to save the MP4 video directly.",
+      "Open the YouTube Shorts video, tap the Share button, and select Copy link. Paste the youtube.com/shorts/ link into the input box above, click Download Now, and choose your preferred vertical MP4 resolution (such as 1080p or 720p).",
   },
   {
-    question: "Do downloaded Shorts include audio?",
+    question: "Do downloaded YouTube Shorts include the original audio?",
     answer:
-      "Yes, all YouTube Shorts downloaded through YTDL retain high-quality original stereo audio synchronized with the video.",
+      "Yes. YTDL merges the vertical video stream with the highest-bitrate M4A audio stream using FFmpeg, so every downloaded Short plays with full stereo sound.",
   },
   {
-    question: "Is there a watermark added to downloaded YouTube Shorts?",
+    question: "Does YTDL add a watermark to downloaded YouTube Shorts?",
     answer:
-      "No. Videos downloaded through YTDL are saved in their pure, original quality without any added logos, watermarks, or overlays.",
+      "No. YTDL extracts the raw video and audio streams directly from YouTube without superimposing any third-party logos, watermarks, or username overlays.",
   },
   {
-    question: "Is this YouTube Shorts downloader free?",
+    question: "Why is my YouTube Shorts video listed as 1080p or 720p when it is vertical?",
     answer:
-      "Yes, our Shorts downloader is 100% free with unlimited downloads and no registration or subscription required.",
+      "Vertical 9:16 videos have a width of 1080 pixels and a height of 1920 pixels (Full HD), or 720×1280 pixels (HD). YTDL labels vertical videos by their standard shorthand resolution (1080p or 720p) while preserving the native 9:16 portrait aspect ratio.",
+  },
+  {
+    question: "Can I extract just the audio or background music from a YouTube Short?",
+    answer:
+      "Yes. After pasting the Shorts URL and clicking Download Now, switch to the Audio & MP3 tab to download the audio track as a 192kbps MP3 or original M4A/Opus file.",
+  },
+];
+
+const shortsHowToSteps = [
+  {
+    name: "Copy the YouTube Shorts Link",
+    text: "While watching a Short in the YouTube mobile app or desktop browser, click Share and copy the youtube.com/shorts/ URL.",
+  },
+  {
+    name: "Paste URL and Fetch Vertical Streams",
+    text: "Paste the link into the Shorts Downloader field above and press Download Now to inspect available 9:16 MP4 resolutions.",
+  },
+  {
+    name: "Download 1080p MP4 or Audio",
+    text: "Select 1080p or 720p MP4 to save the vertical video with audio, or switch to the Audio tab to save the soundtrack as MP3.",
   },
 ];
 
@@ -49,62 +78,132 @@ export default function YouTubeShortsPage() {
       <StructuredData
         type="tool"
         toolName="YouTube Shorts Downloader"
-        toolDescription="Download YouTube Shorts videos in HD 1080p MP4 format with crystal-clear audio. Free and instant."
+        toolDescription="Download public YouTube Shorts videos in HD 1080p vertical MP4 format with synchronized audio."
         canonicalPath="/youtube-shorts-downloader"
         breadcrumbs={[
           { name: "Home", item: siteConfig.url },
-          { name: "YouTube Shorts Downloader", item: `${siteConfig.url}/youtube-shorts-downloader` },
+          {
+            name: "YouTube Shorts Downloader",
+            item: `${siteConfig.url}/youtube-shorts-downloader`,
+          },
         ]}
         faqs={shortsFaqs}
+        howToTitle="How to Download YouTube Shorts to MP4"
+        howToSteps={shortsHowToSteps}
       />
+
+      <div className="bg-slate-50 border-b border-slate-200/70">
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "YouTube Shorts Downloader", href: "/youtube-shorts-downloader" },
+          ]}
+        />
+      </div>
 
       <Downloader
+        platform="youtube"
         initialKind="video"
         title="YouTube Shorts Downloader"
-        badge="YouTube Shorts • HD MP4 • No Watermark"
-        description="Download any YouTube Shorts video in 1080p or 720p HD MP4 format. Instant, free, and works on iPhone, Android, Mac & PC."
+        badge="Vertical 9:16 Video • HD 1080p MP4 • No Added Watermark"
+        description="Download public YouTube Shorts in full HD 1080×1920 or 720×1280 MP4 format with synchronized stereo sound. Works in mobile and desktop browsers."
+        placeholder="Paste YouTube Shorts link (e.g. https://www.youtube.com/shorts/...)..."
+        chips={["Vertical 9:16 MP4", "1080p Full HD", "Original Stereo Audio", "MP3 Audio Extraction", "iPhone, Android & Desktop"]}
       />
 
-      <section className="py-16 bg-white px-4 border-t border-slate-200">
-        <div className="max-w-4xl mx-auto space-y-12">
+      <section className="py-14 sm:py-16 bg-white px-4 border-b border-slate-200">
+        <div className="max-w-5xl mx-auto space-y-12">
           <div>
-            <h2 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
-              Fast, High-Definition YouTube Shorts Downloader
+            <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              How Our Vertical YouTube Shorts Downloader Works
             </h2>
-            <p className="mt-4 text-slate-600 leading-relaxed text-base">
-              YouTube Shorts has become one of the most popular vertical video platforms in the world. YTDL gives you
-              the easiest way to download YouTube Shorts directly to your camera roll, downloads folder, or cloud storage
-              in full HD resolution without losing quality or introducing watermarks.
+            <p className="mt-4 text-slate-600 leading-relaxed text-sm sm:text-base">
+              YouTube Shorts are encoded in a vertical 9:16 portrait aspect ratio (typically 1080×1920 pixels for Full HD or 720×1280 pixels for Standard HD) and served through the same adaptive streaming infrastructure as standard YouTube videos. Our downloader accepts both{" "}
+              <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">youtube.com/shorts/VIDEO_ID</code> and shortened{" "}
+              <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">youtu.be/VIDEO_ID</code> links, normalizes the vertical resolution labels, and remuxes the video and audio tracks into a single universally compatible MP4 file.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-xl border border-slate-200 bg-slate-50">
-              <span className="text-xl font-bold text-red-600">1</span>
-              <h3 className="font-bold text-slate-900 mt-2 mb-1">Copy Shorts Link</h3>
-              <p className="text-sm text-slate-500">
-                Open YouTube, navigate to any Shorts video, tap Share, and copy the link.
-              </p>
+            {shortsHowToSteps.map((step, idx) => (
+              <div
+                key={step.name}
+                className="p-6 rounded-2xl border border-slate-200 bg-slate-50"
+              >
+                <span className="inline-flex w-8 h-8 rounded-lg bg-red-600 text-white text-xs font-bold items-center justify-center">
+                  0{idx + 1}
+                </span>
+                <h3 className="font-bold text-slate-900 mt-3 mb-2 text-base">
+                  {step.name}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {step.text}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* Available Formats & Mobile Compatibility */}
+          <div className="grid md:grid-cols-2 gap-8 pt-4">
+            <div className="p-6 rounded-2xl border border-slate-200 bg-white">
+              <h2 className="text-xl font-bold text-slate-900 mb-3">
+                Supported Shorts Formats &amp; Aspect Ratios
+              </h2>
+              <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed">
+                <li>
+                  <strong className="text-slate-900">1080p Vertical MP4 (1080×1920):</strong> Full HD H.264/AVC video merged with AAC audio for crisp playback on high-DPI mobile screens.
+                </li>
+                <li>
+                  <strong className="text-slate-900">720p &amp; 480p Vertical MP4:</strong> Lighter file sizes ideal for quick messaging shares or slower mobile data connections.
+                </li>
+                <li>
+                  <strong className="text-slate-900">Audio Track (MP3 / M4A):</strong> Need only the spoken dialogue or sound clip? Switch to the Audio tab or use our{" "}
+                  <Link href="/youtube-to-mp3" className="text-red-600 font-semibold hover:underline">
+                    YouTube to MP3 Converter
+                  </Link>
+                  .
+                </li>
+                <li>
+                  <strong className="text-slate-900">Shorts Thumbnail Frame:</strong> Extract the cover image using the Save Cover Image button or our dedicated{" "}
+                  <Link href="/youtube-thumbnail-downloader" className="text-red-600 font-semibold hover:underline">
+                    YouTube Thumbnail Downloader
+                  </Link>
+                  .
+                </li>
+              </ul>
             </div>
-            <div className="p-6 rounded-xl border border-slate-200 bg-slate-50">
-              <span className="text-xl font-bold text-red-600">2</span>
-              <h3 className="font-bold text-slate-900 mt-2 mb-1">Paste & Fetch</h3>
-              <p className="text-sm text-slate-500">
-                Paste the URL into our downloader search bar above and click Download Now.
-              </p>
-            </div>
-            <div className="p-6 rounded-xl border border-slate-200 bg-slate-50">
-              <span className="text-xl font-bold text-red-600">3</span>
-              <h3 className="font-bold text-slate-900 mt-2 mb-1">Save MP4 Video</h3>
-              <p className="text-sm text-slate-500">
-                Choose your preferred resolution and download your MP4 video with full sound.
-              </p>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-white">
+              <h2 className="text-xl font-bold text-slate-900 mb-3">
+                Mobile Saving Tips (iPhone, iPad &amp; Android)
+              </h2>
+              <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
+                <p>
+                  <strong className="text-slate-900">On iPhone &amp; iPad (iOS / iPadOS Safari):</strong> Tap the Download button for your chosen resolution. When Safari completes the download, tap the blue download arrow in the address bar, open the MP4 file, tap the Share icon, and choose <em>Save Video</em> to move it from the Files app into your Camera Roll.
+                </p>
+                <p>
+                  <strong className="text-slate-900">On Android (Chrome, Firefox, Samsung Internet):</strong> Downloaded Shorts save directly to your device&apos;s <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">Downloads</code> folder and appear automatically in Google Photos or your Gallery app.
+                </p>
+                <p>
+                  Also downloading vertical clips from TikTok? Visit our{" "}
+                  <Link href="/tiktok-video-downloader" className="text-red-600 font-semibold hover:underline">
+                    TikTok Video Downloader
+                  </Link>{" "}
+                  for watermark-free TikTok MP4 saves.
+                </p>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <RelatedTools />
+      <FAQSection
+        faqs={shortsFaqs}
+        title="YouTube Shorts Downloader — Frequently Asked Questions"
+        subtitle="Everything you need to know about saving vertical 9:16 YouTube Shorts with sound."
+      />
+
+      <RelatedTools currentPath="/youtube-shorts-downloader" />
     </div>
   );
 }

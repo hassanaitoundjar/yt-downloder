@@ -2,8 +2,6 @@ import Link from "next/link";
 import { siteConfig } from "@/lib/seo-config";
 
 export default function Footer() {
-  const currentYear = new Date().getFullYear();
-
   return (
     <footer
       role="contentinfo"
@@ -23,27 +21,27 @@ export default function Footer() {
               </span>
             </Link>
             <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
-              Free, modern YouTube video and audio downloader. Save 4K videos, YouTube Shorts,
-              high-bitrate MP3 tracks, and full-resolution thumbnails directly to your device without installing software.
+              Free browser-based video and audio downloader for public YouTube videos, YouTube Shorts,
+              TikTok videos, MP3/M4A audio tracks, and full-resolution cover thumbnails.
             </p>
             <div className="flex items-center gap-2 text-xs text-slate-400 pt-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span>All downloader systems operational</span>
+              <span
+                className="inline-block w-2 h-2 rounded-full bg-emerald-500"
+                aria-hidden="true"
+              />
+              <span>On-the-fly streaming &amp; remuxing engine active</span>
             </div>
           </div>
 
-          {/* Column 2: Free Tools */}
+          {/* Column 2: Downloader Tools */}
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Free Tools
+              Downloader Tools
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link
-                  href="/"
-                  className="hover:text-white transition-colors"
-                >
-                  YouTube Downloader
+                <Link href="/" className="hover:text-white transition-colors">
+                  YouTube Video Downloader
                 </Link>
               </li>
               <li>
@@ -51,7 +49,7 @@ export default function Footer() {
                   href="/youtube-shorts-downloader"
                   className="hover:text-white transition-colors"
                 >
-                  Shorts Downloader
+                  YouTube Shorts Downloader
                 </Link>
               </li>
               <li>
@@ -59,7 +57,7 @@ export default function Footer() {
                   href="/youtube-to-mp3"
                   className="hover:text-white transition-colors"
                 >
-                  YouTube to MP3
+                  YouTube to MP3 Converter
                 </Link>
               </li>
               <li>
@@ -67,48 +65,42 @@ export default function Footer() {
                   href="/youtube-thumbnail-downloader"
                   className="hover:text-white transition-colors"
                 >
-                  Thumbnail Grabber
+                  YouTube Thumbnail Downloader
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/tiktok-video-downloader"
+                  className="hover:text-white transition-colors"
+                >
+                  TikTok Video Downloader
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Quick Navigation */}
+          {/* Column 3: Guides & Documentation */}
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Resources
+              Guides &amp; Resources
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
                 <Link
-                  href="/#how-it-works"
+                  href="/how-to-download-videos"
                   className="hover:text-white transition-colors"
                 >
-                  How It Works
+                  How to Download Videos
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/#features"
-                  className="hover:text-white transition-colors"
-                >
-                  Features & Quality
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/#formats"
-                  className="hover:text-white transition-colors"
-                >
-                  Supported Formats
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/#faq"
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/faq" className="hover:text-white transition-colors">
                   Frequently Asked Questions
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className="hover:text-white transition-colors">
+                  About YTDL Architecture
                 </Link>
               </li>
             </ul>
@@ -117,30 +109,21 @@ export default function Footer() {
           {/* Column 4: Legal & Support */}
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Legal & Support
+              Legal &amp; Support
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link
-                  href="/contact"
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/contact" className="hover:text-white transition-colors">
                   Contact Support
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/privacy"
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/privacy" className="hover:text-white transition-colors">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/terms"
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/terms" className="hover:text-white transition-colors">
                   Terms of Service
                 </Link>
               </li>
@@ -149,11 +132,12 @@ export default function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-12 pt-8 border-t border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© {currentYear} {siteConfig.name}. All rights reserved.</p>
+        <div className="mt-12 pt-8 border-t border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <p>© 2026 {siteConfig.name}. All rights reserved.</p>
           <p className="max-w-xl text-center md:text-right leading-relaxed text-slate-400">
-            Disclaimer: {siteConfig.name} is an independent tool and is not affiliated, associated, authorized,
-            endorsed by, or in any way officially connected with YouTube, Google LLC, or Alphabet Inc.
+            Disclaimer: {siteConfig.name} is an independent web utility and is not affiliated with, endorsed by,
+            or officially connected with YouTube, Google LLC, TikTok, or ByteDance Ltd. Users are responsible for
+            complying with copyright and fair-use laws.
           </p>
         </div>
       </div>

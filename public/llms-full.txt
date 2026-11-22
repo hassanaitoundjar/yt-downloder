@@ -1,47 +1,49 @@
 # YTDL - Complete Technical Reference & Tool Manifest
 
-YTDL (https://yt-downloader.com) is an open web utility for extracting and saving public YouTube video, audio, and thumbnail media streams without installing third-party software, browser plugins, or executable programs.
+YTDL (https://yt-downloader.com) is a browser-based media utility built with Next.js 16, yt-dlp, and FFmpeg for extracting and saving public YouTube and TikTok video, audio, and thumbnail streams without installing desktop software or browser extensions.
 
 ## Available Web Tools
 
 ### 1. YouTube Video Downloader
-- URL: https://yt-downloader.com/
-- Description: Extract video streams from public YouTube videos.
-- Video Formats: MP4, WebM.
+- Canonical URL: https://yt-downloader.com/
+- Purpose: Extract video and audio streams from public YouTube videos.
+- Video Formats: MP4 (H.264/AVC1 + AAC), WebM (VP9/AV1 + Opus).
 - Resolutions: 4K (2160p), 1440p (2K), 1080p Full HD, 720p HD, 480p, 360p, 240p, 144p.
-- Video Codecs: H.264 (AVC1), VP9, AV1.
-- Features: Real-time remuxing with audio track preservation, fast chunk streaming, progress bar indicators.
+- Architecture: On-the-fly FFmpeg fragmented-MP4 remuxing (`-c copy`) with 20-minute metadata manifest caching.
 
 ### 2. YouTube Shorts Downloader
-- URL: https://yt-downloader.com/youtube-shorts-downloader
-- Description: Fast downloader for vertical 9:16 aspect ratio YouTube Shorts.
-- Watermark Policy: Zero watermarks, zero overlays added.
-- Audio Quality: Preserves original stereo audio synchronized with the video.
+- Canonical URL: https://yt-downloader.com/youtube-shorts-downloader
+- Purpose: Download vertical 9:16 aspect ratio YouTube Shorts (`youtube.com/shorts/...`).
+- Resolutions: 1080p (1080x1920), 720p (720x1280), 480p.
+- Watermark Policy: Zero added watermarks or overlays; preserves original stereo audio.
 
-### 3. YouTube to MP3 Converter
-- URL: https://yt-downloader.com/youtube-to-mp3
-- Description: Audio extraction tool extracting the cleanest available audio tracks from any video.
-- Bitrates: 320kbps, 192kbps, 128kbps, 64kbps.
-- Formats: MP3, M4A (AAC), WebM (Opus).
-- Use Cases: Podcasts, background study audio, public domain music, lecture recordings.
+### 3. YouTube to MP3 & Audio Converter
+- Canonical URL: https://yt-downloader.com/youtube-to-mp3
+- Purpose: Audio extraction and real-time MP3 transcoding from public YouTube videos.
+- Audio Formats:
+  - 192kbps MP3 (transcoded on the fly via FFmpeg `libmp3lame`)
+  - Native M4A (AAC-LC ~128kbps direct stream copy)
+  - Native WebM (Opus ~160kbps direct stream copy)
 
-### 4. YouTube Thumbnail Grabber
-- URL: https://yt-downloader.com/youtube-thumbnail-downloader
-- Description: Extracts original source cover thumbnails from any video or Short.
-- Image Sizes: MaxResDefault (1920x1080), HQDefault (480x360), MQDefault (320x180), SDDefault (640x480).
+### 4. YouTube Thumbnail Downloader
+- Canonical URL: https://yt-downloader.com/youtube-thumbnail-downloader
+- Purpose: Instant preview and download of all four official YouTube JPEG cover tiers.
+- Tiers:
+  - `maxresdefault.jpg` (1920x1080 px, 16:9 Full HD)
+  - `sddefault.jpg` (640x480 px, 4:3 Standard Definition)
+  - `hqdefault.jpg` (480x360 px, 4:3 High Quality)
+  - `mqdefault.jpg` (320x180 px, 16:9 Medium Quality)
 
-## Frequently Asked Questions (FAQ)
+### 5. TikTok Video Downloader
+- Canonical URL: https://yt-downloader.com/tiktok-video-downloader
+- Purpose: Download public TikTok videos in HD MP4 without watermarks or extract TikTok audio as MP3/M4A.
+- Supported Links: `tiktok.com/@user/video/...`, `vm.tiktok.com/...`, `vt.tiktok.com/...`, `tiktok.com/t/...`, `m.tiktok.com/v/...`.
+- Stream Selection: Prioritizes direct unwatermarked H.264/HEVC `play_addr` MP4 streams over watermarked `download_addr` streams.
 
-### Is YTDL free?
-Yes. YTDL is completely free to use with no hidden fees, subscriptions, or daily limits.
-
-### Does YTDL store or log downloaded files?
-No. YTDL streams media directly to the user's browser in real time without storing or archiving content.
-
-### What devices are supported?
-YTDL is responsive and compatible with:
-- Apple iPhone and iPad (iOS / iPadOS Safari and Chrome)
-- Android smartphones and tablets (Google Chrome, Samsung Internet, Firefox)
-- Windows desktop & laptops (Chrome, Edge, Firefox)
-- macOS (Safari, Chrome, Arc)
-- Linux and Chromebooks
+## Documentation & Support Pages
+- Step-by-Step User Guide: https://yt-downloader.com/how-to-download-videos
+- Frequently Asked Questions: https://yt-downloader.com/faq
+- About YTDL Architecture: https://yt-downloader.com/about
+- Contact Support: https://yt-downloader.com/contact
+- Privacy Policy: https://yt-downloader.com/privacy
+- Terms of Service: https://yt-downloader.com/terms
