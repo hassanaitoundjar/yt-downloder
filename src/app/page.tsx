@@ -157,7 +157,11 @@ export default function HomePage() {
                 MP4 vs. WebM vs. Audio: Choosing the Right Format
               </h2>
               <p className="mt-3 text-slate-600 text-sm sm:text-base">
-                Different devices and editing workflows require specific containers and codecs. Use this comparison table to pick the best stream for your needs.
+                Different devices and editing workflows require specific containers and codecs. Use this comparison table to pick the best stream for your needs, or read our full{" "}
+                <Link href="/mp4-vs-webm-video-formats" className="text-red-700 font-semibold underline-offset-2 hover:underline">
+                  MP4 vs WebM &amp; Video Resolutions Guide
+                </Link>
+                .
               </p>
             </div>
 

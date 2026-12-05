@@ -114,7 +114,11 @@ export default function YouTubeToMp3Page() {
               Direct Audio Extraction vs. Real-Time MP3 Encoding
             </h2>
             <p className="mt-4 text-slate-600 leading-relaxed text-sm sm:text-base">
-              Many online converters make misleading claims about &ldquo;320kbps lossless YouTube MP3s.&rdquo; In reality, YouTube encodes its highest-quality public audio streams in <strong>Opus (~160kbps VBR)</strong> and <strong>AAC-LC (~128kbps M4A)</strong>. YTDL gives you transparent access to both: you can download the <strong>native M4A or WebM audio stream</strong> with zero generation loss, or select <strong>MP3 Audio (192kbps)</strong> to transcode the best source stream on the fly via FFmpeg&apos;s <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">libmp3lame</code> encoder for maximum hardware compatibility.
+              Many online converters make misleading claims about &ldquo;320kbps lossless YouTube MP3s.&rdquo; In reality, YouTube encodes its highest-quality public audio streams in <strong>Opus (~160kbps VBR)</strong> and <strong>AAC-LC (~128kbps M4A)</strong>. YTDL gives you transparent access to both: you can download the <strong>native M4A or WebM audio stream</strong> with zero generation loss, or select <strong>MP3 Audio (192kbps)</strong> to transcode the best source stream on the fly via FFmpeg&apos;s <code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">libmp3lame</code> encoder for maximum hardware compatibility. Read our in-depth{" "}
+              <Link href="/mp3-vs-m4a-audio-guide" className="text-red-700 font-semibold underline-offset-2 hover:underline">
+                MP3 vs M4A (AAC) vs Opus Audio Bitrate Guide
+              </Link>{" "}
+              for a full technical comparison.
             </p>
           </div>
 

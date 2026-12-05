@@ -22,7 +22,7 @@ export default function Footer() {
             </Link>
             <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
               Free browser-based video and audio downloader for public YouTube videos, YouTube Shorts,
-              TikTok videos, MP3/M4A audio tracks, and full-resolution cover thumbnails.
+              TikTok videos, MP3/M4A/Opus audio tracks, and full-resolution cover thumbnails.
             </p>
             <div className="flex items-center gap-2 text-xs text-slate-400 pt-2">
               <span
@@ -79,10 +79,10 @@ export default function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: Guides & Documentation */}
+          {/* Column 3: Guides & Technical References */}
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-white mb-4">
-              Guides &amp; Resources
+              Guides &amp; Formats
             </h3>
             <ul className="space-y-2.5 text-sm">
               <li>
@@ -90,7 +90,23 @@ export default function Footer() {
                   href="/how-to-download-videos"
                   className="hover:text-white transition-colors"
                 >
-                  How to Download Videos
+                  How to Download Videos (4K &amp; Mobile)
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/mp4-vs-webm-video-formats"
+                  className="hover:text-white transition-colors"
+                >
+                  MP4 vs WebM &amp; Resolutions Guide
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/mp3-vs-m4a-audio-guide"
+                  className="hover:text-white transition-colors"
+                >
+                  MP3 vs M4A vs Opus Audio Guide
                 </Link>
               </li>
               <li>

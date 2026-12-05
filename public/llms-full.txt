@@ -1,49 +1,51 @@
 # YTDL - Complete Technical Reference & Tool Manifest
 
-YTDL (https://yt-downloader.com) is a browser-based media utility built with Next.js 16, yt-dlp, and FFmpeg for extracting and saving public YouTube and TikTok video, audio, and thumbnail streams without installing desktop software or browser extensions.
+YTDL (https://ytdl.demo.shiptemplates.com) is a database-free, browser-based media utility built with Next.js 16, yt-dlp, and FFmpeg for extracting and saving public YouTube and TikTok video, audio, and thumbnail streams without installing desktop software or browser extensions.
 
 ## Available Web Tools
 
 ### 1. YouTube Video Downloader
-- Canonical URL: https://yt-downloader.com/
+- Canonical URL: https://ytdl.demo.shiptemplates.com/
 - Purpose: Extract video and audio streams from public YouTube videos.
 - Video Formats: MP4 (H.264/AVC1 + AAC), WebM (VP9/AV1 + Opus).
 - Resolutions: 4K (2160p), 1440p (2K), 1080p Full HD, 720p HD, 480p, 360p, 240p, 144p.
 - Architecture: On-the-fly FFmpeg fragmented-MP4 remuxing (`-c copy`) with 20-minute metadata manifest caching.
 
 ### 2. YouTube Shorts Downloader
-- Canonical URL: https://yt-downloader.com/youtube-shorts-downloader
+- Canonical URL: https://ytdl.demo.shiptemplates.com/youtube-shorts-downloader
 - Purpose: Download vertical 9:16 aspect ratio YouTube Shorts (`youtube.com/shorts/...`).
-- Resolutions: 1080p (1080x1920), 720p (720x1280), 480p.
+- Resolutions: 1080p (1080x1920), 720p (720x1280), 480p (480x854).
 - Watermark Policy: Zero added watermarks or overlays; preserves original stereo audio.
 
 ### 3. YouTube to MP3 & Audio Converter
-- Canonical URL: https://yt-downloader.com/youtube-to-mp3
+- Canonical URL: https://ytdl.demo.shiptemplates.com/youtube-to-mp3
 - Purpose: Audio extraction and real-time MP3 transcoding from public YouTube videos.
 - Audio Formats:
   - 192kbps MP3 (transcoded on the fly via FFmpeg `libmp3lame`)
-  - Native M4A (AAC-LC ~128kbps direct stream copy)
-  - Native WebM (Opus ~160kbps direct stream copy)
+  - Native M4A (AAC-LC ~128kbps direct stream copy, format 140)
+  - Native WebM (Opus ~160kbps VBR direct stream copy, format 251)
 
 ### 4. YouTube Thumbnail Downloader
-- Canonical URL: https://yt-downloader.com/youtube-thumbnail-downloader
-- Purpose: Instant preview and download of all four official YouTube JPEG cover tiers.
+- Canonical URL: https://ytdl.demo.shiptemplates.com/youtube-thumbnail-downloader
+- Purpose: Instant preview and download of all official YouTube JPEG cover tiers with live dimension check.
 - Tiers:
-  - `maxresdefault.jpg` (1920x1080 px, 16:9 Full HD)
+  - `maxresdefault.jpg` (1280x720 or 1920x1080 px, 16:9 HD)
   - `sddefault.jpg` (640x480 px, 4:3 Standard Definition)
   - `hqdefault.jpg` (480x360 px, 4:3 High Quality)
   - `mqdefault.jpg` (320x180 px, 16:9 Medium Quality)
 
 ### 5. TikTok Video Downloader
-- Canonical URL: https://yt-downloader.com/tiktok-video-downloader
+- Canonical URL: https://ytdl.demo.shiptemplates.com/tiktok-video-downloader
 - Purpose: Download public TikTok videos in HD MP4 without watermarks or extract TikTok audio as MP3/M4A.
 - Supported Links: `tiktok.com/@user/video/...`, `vm.tiktok.com/...`, `vt.tiktok.com/...`, `tiktok.com/t/...`, `m.tiktok.com/v/...`.
-- Stream Selection: Prioritizes direct unwatermarked H.264/HEVC `play_addr` MP4 streams over watermarked `download_addr` streams.
+- Stream Selection: Prioritizes direct unwatermarked H.264/HEVC `play_addr` MP4 streams over watermarked `download_addr` streams and filters out unplayable `bytevc2`.
 
-## Documentation & Support Pages
-- Step-by-Step User Guide: https://yt-downloader.com/how-to-download-videos
-- Frequently Asked Questions: https://yt-downloader.com/faq
-- About YTDL Architecture: https://yt-downloader.com/about
-- Contact Support: https://yt-downloader.com/contact
-- Privacy Policy: https://yt-downloader.com/privacy
-- Terms of Service: https://yt-downloader.com/terms
+## Technical Guides & Support Pages
+- Step-by-Step User Guide (4K, iPhone, Android, Desktop): https://ytdl.demo.shiptemplates.com/how-to-download-videos
+- MP4 vs WebM & YouTube Video Resolutions Guide: https://ytdl.demo.shiptemplates.com/mp4-vs-webm-video-formats
+- MP3 vs M4A (AAC) vs Opus Audio Quality Guide: https://ytdl.demo.shiptemplates.com/mp3-vs-m4a-audio-guide
+- Frequently Asked Questions: https://ytdl.demo.shiptemplates.com/faq
+- About YTDL Architecture: https://ytdl.demo.shiptemplates.com/about
+- Contact Support: https://ytdl.demo.shiptemplates.com/contact
+- Privacy Policy: https://ytdl.demo.shiptemplates.com/privacy
+- Terms of Service: https://ytdl.demo.shiptemplates.com/terms

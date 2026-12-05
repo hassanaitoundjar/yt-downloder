@@ -1,11 +1,14 @@
+const rawSiteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://ytdl.demo.shiptemplates.com";
+
 export const siteConfig = {
   name: "YTDL",
   legalName: "YTDL Web Media Tools",
-  url: "https://yt-downloader.com",
-  defaultTitle: "YouTube Video Downloader - Free HD, 4K, MP4 & WebM Online",
+  url: rawSiteUrl.replace(/\/+$/, ""),
+  defaultTitle: "YouTube Video Downloader - Save 4K & 1080p MP4 Online",
   titleTemplate: "%s | YTDL",
   description:
-    "Download public YouTube and TikTok videos in HD, 1080p, 4K, MP4, WebM, and MP3 audio directly in your browser. Free online video downloader with no software required.",
+    "Download public YouTube videos in 4K, 1440p, 1080p, and 720p MP4 or WebM with original audio directly in your browser. Free online video downloader with no software required.",
   ogImage: "/og-image.png",
   locale: "en_US",
   contactEmail: "contact@yt-downloader.com",
@@ -21,50 +24,85 @@ export interface ToolDefinition {
   platform: "youtube" | "tiktok";
 }
 
+export interface GuideDefinition {
+  title: string;
+  shortTitle: string;
+  description: string;
+  href: string;
+  badge: string;
+}
+
 export const coreTools: ToolDefinition[] = [
   {
     title: "YouTube Video Downloader",
-    shortTitle: "YouTube Downloader",
+    shortTitle: "YouTube Video Downloader",
     description:
-      "Save public YouTube videos in 4K, 1440p, 1080p, and 720p MP4 or WebM with synchronized original audio.",
+      "Save public 16:9 YouTube videos in 4K (2160p), 1440p, 1080p, and 720p MP4 or WebM with lossless FFmpeg audio remuxing.",
     href: "/",
     badge: "4K & 1080p MP4",
     platform: "youtube",
   },
   {
     title: "YouTube Shorts Downloader",
-    shortTitle: "Shorts Downloader",
+    shortTitle: "YouTube Shorts Downloader",
     description:
-      "Download vertical 9:16 YouTube Shorts in full HD 1080p MP4 with audio and no added watermarks.",
+      "Download vertical 9:16 YouTube Shorts in 1080×1920 Full HD MP4 with stereo sound and no added watermarks.",
     href: "/youtube-shorts-downloader",
-    badge: "Vertical HD MP4",
+    badge: "Vertical 9:16 MP4",
     platform: "youtube",
   },
   {
     title: "YouTube to MP3 & Audio Converter",
-    shortTitle: "YouTube to MP3",
+    shortTitle: "YouTube to MP3 Converter",
     description:
-      "Extract audio tracks from YouTube videos in MP3 (192kbps LAME) or native M4A/Opus audio streams.",
+      "Extract audio tracks from public YouTube videos as 192kbps LAME MP3 or un-reencoded native M4A (AAC) and WebM (Opus) files.",
     href: "/youtube-to-mp3",
-    badge: "MP3 & M4A Audio",
+    badge: "MP3, M4A & Opus",
     platform: "youtube",
   },
   {
     title: "YouTube Thumbnail Downloader",
-    shortTitle: "Thumbnail Grabber",
+    shortTitle: "YouTube Thumbnail Downloader",
     description:
-      "Preview and download original YouTube video and Shorts cover thumbnails in Full HD (1920x1080), SD, and HQ.",
+      "Preview and save all official YouTube JPEG cover tiers (maxresdefault HD, sddefault, hqdefault, mqdefault) with live dimension detection.",
     href: "/youtube-thumbnail-downloader",
-    badge: "1080p MaxRes",
+    badge: "HD MaxRes JPEG",
     platform: "youtube",
   },
   {
     title: "TikTok Video Downloader",
-    shortTitle: "TikTok Downloader",
+    shortTitle: "TikTok Video Downloader",
     description:
-      "Download public TikTok videos in HD MP4 without watermarks or extract original TikTok audio tracks as MP3.",
+      "Download public TikTok videos in Full HD MP4 without the bouncing app watermark or save original TikTok audio tracks as MP3.",
     href: "/tiktok-video-downloader",
     badge: "No Watermark MP4",
     platform: "tiktok",
+  },
+];
+
+export const educationalGuides: GuideDefinition[] = [
+  {
+    title: "How to Download YouTube & TikTok Videos (4K, iPhone, Android & PC)",
+    shortTitle: "How to Download Videos Guide",
+    description:
+      "Step-by-step instructions for saving 4K streams, moving MP4 files from iOS Safari Files to Camera Roll, and downloading on Android and Desktop.",
+    href: "/how-to-download-videos",
+    badge: "Device & 4K Workflow",
+  },
+  {
+    title: "MP4 vs WebM & YouTube Video Resolutions Explained (144p to 4K)",
+    shortTitle: "MP4 vs WebM & Resolutions Guide",
+    description:
+      "Compare H.264 MP4 against VP9/AV1 WebM containers, understand DASH adaptive streaming, and pick the best resolution for video editors.",
+    href: "/mp4-vs-webm-video-formats",
+    badge: "Video Codecs & 4K",
+  },
+  {
+    title: "MP3 vs M4A (AAC) vs Opus: YouTube Audio Quality & Bitrates Explained",
+    shortTitle: "MP3 vs M4A Audio Quality Guide",
+    description:
+      "Understand how YouTube encodes native ~160kbps Opus and ~128kbps AAC audio streams and when to choose native M4A over 192kbps MP3.",
+    href: "/mp3-vs-m4a-audio-guide",
+    badge: "Audio Bitrates & Codecs",
   },
 ];

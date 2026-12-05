@@ -486,8 +486,8 @@ async function main() {
   try {
     await waitForServer(`${BASE}/`);
 
-    // 1. Validate all 11 canonical pages over real HTTP
-    console.log("1. Validating 11 Canonical Routes over HTTP...");
+    // 1. Validate all 13 canonical pages over real HTTP
+    console.log("1. Validating 13 Canonical Routes over HTTP...");
     const canonicalRoutes = [
       "/",
       "/youtube-shorts-downloader",
@@ -495,6 +495,8 @@ async function main() {
       "/youtube-thumbnail-downloader",
       "/tiktok-video-downloader",
       "/how-to-download-videos",
+      "/mp4-vs-webm-video-formats",
+      "/mp3-vs-m4a-audio-guide",
       "/faq",
       "/about",
       "/contact",
@@ -592,6 +594,8 @@ async function main() {
       "/youtube-thumbnail-downloader",
       "/tiktok-video-downloader",
       "/how-to-download-videos",
+      "/mp4-vs-webm-video-formats",
+      "/mp3-vs-m4a-audio-guide",
       "/faq",
     ]);
 

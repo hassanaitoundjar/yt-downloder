@@ -9,6 +9,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: "3000"
+      NEXT_PUBLIC_SITE_URL: "https://ytdl.demo.shiptemplates.com"
       MAX_CONCURRENT_DOWNLOADS: "6"
       MAX_CONCURRENT_EXTRACTIONS: "8"
       RATE_LIMIT_INFO_PER_MIN: "40"
@@ -29,4 +30,3 @@ services:
           memory: 256M
     security_opt:
       - no-new-privileges:true
-
