@@ -17,6 +17,10 @@ import { metrics, logEvent } from "./logger";
 export { isYouTubeUrl, isTikTokUrl, isSupportedVideoUrl };
 
 const YTDLP = process.env.YTDLP_PATH || "yt-dlp";
+/** Optional Netscape-format cookies file, useful when YouTube challenges datacenter IPs. */
+const YTDLP_COOKIES_FILE = process.env.YTDLP_COOKIES_FILE || "";
+/** Optional proxy used only for yt-dlp traffic (e.g. a residential proxy). */
+const YTDLP_PROXY = process.env.YTDLP_PROXY || "";
 
 /** How long a fetched result is reused. Signed stream URLs stay valid for hours. */
 export const CACHE_TTL_MS = Number(process.env.CACHE_TTL_MS) || 20 * 60 * 1000;
@@ -413,6 +417,21 @@ function terminateChildGracefully(proc: ReturnType<typeof spawn>): void {
   }
 }
 
+function buildAuthArgs(): string[] {
+  const args: string[] = [];
+  if (YTDLP_COOKIES_FILE) {
+    if (fs.existsSync(/*turbopackIgnore: true*/ YTDLP_COOKIES_FILE)) {
+      args.push("--cookies", YTDLP_COOKIES_FILE);
+    } else {
+      logEvent("warn", "ytdlp_cookies_file_missing", { path: YTDLP_COOKIES_FILE });
+    }
+  }
+  if (YTDLP_PROXY) {
+    args.push("--proxy", YTDLP_PROXY);
+  }
+  return args;
+}
+
 function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
   return new Promise((resolve, reject) => {
     const args = [
@@ -420,6 +439,13 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
       "--no-playlist",
       "--no-warnings",
       "--no-check-certificates",
+      "--retries",
+      "3",
+      "--fragment-retries",
+      "3",
+      "--socket-timeout",
+      "20",
+      ...buildAuthArgs(),
       ...extraArgs,
       "--",
       url,
@@ -484,24 +510,41 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
   });
 }
 
+/**
+ * Errors that will not be fixed by trying another YouTube player client.
+ * Everything else (bot checks, 403/429, PO-token/SABR responses) is retried.
+ */
+function isPermanentExtractionError(message: string): boolean {
+  return /video unavailable|private video|this video is private|members-only|join this|age[- ]restricted|log in for access|not available in your country|removed by the uploader|does not exist|status code 10204/i.test(
+    message,
+  );
+}
+
 async function extractRaw(url: string): Promise<RawVideoInfo> {
   const attempts = isYouTubeUrl(url)
     ? [
-        ["--extractor-args", "youtube:player_client=embedded;skip=hls"],
-        ["--extractor-args", "youtube:player_client=android"],
+        // visionos avoids YouTube's PO-token/SABR requirements for most
+        // videos and still exposes the full DASH format list. The other
+        // clients remain as fallbacks for videos that reject visionos.
+        ["--extractor-args", "youtube:player_client=visionos,web_safari,embedded,android;skip=hls"],
+        // If every client above is challenged, retry with yt-dlp's own
+        // defaults (which include additional TV/web variants).
+        ["--extractor-args", "youtube:player_client=default"],
       ]
     : [[]];
 
   let lastErr: Error | null = null;
-  for (const extra of attempts) {
+  for (let i = 0; i < attempts.length; i++) {
     try {
-      return await runExtract(url, extra);
+      return await runExtract(url, attempts[i]);
     } catch (err) {
       lastErr = err as Error;
       const msg = String((err as Error).message ?? "");
-      if (!msg.includes("bot") && !msg.includes("Sign in") && !msg.includes("auth")) {
+      if (isPermanentExtractionError(msg) || i === attempts.length - 1) {
         throw err;
       }
+      // Give transient bot/rate-limit challenges a moment to clear.
+      await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   }
   throw lastErr || new Error("Failed to extract video information");

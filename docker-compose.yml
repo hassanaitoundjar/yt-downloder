@@ -18,6 +18,11 @@ services:
       MAX_CACHE_FILES: "200"
       MAX_CACHE_BYTES: "52428800"
       CACHE_DIR: "/tmp/ytdl-info-cache"
+      # Optional: mount cookies.txt and uncomment both lines to reduce bot checks.
+      # YTDLP_COOKIES_FILE: "/data/cookies.txt"
+      # YTDLP_PROXY: "http://user:pass@host:port"
+    # volumes:
+    #   - ./cookies.txt:/data/cookies.txt:ro
     tmpfs:
       - /tmp:size=256M,mode=1777
     deploy:

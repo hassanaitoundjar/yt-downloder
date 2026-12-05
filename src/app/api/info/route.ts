@@ -93,14 +93,18 @@ export async function GET(req: Request) {
   } catch (err: unknown) {
     let message = "Failed to fetch video information.";
     const m = err instanceof Error ? err.message : String(err ?? "");
-    if (m.includes("Video unavailable") || m.includes("status code 10204")) {
+    if (/video unavailable|status code 10204|private video|this video is private/i.test(m)) {
       message = "This video is unavailable, deleted, or private.";
     } else if (m.includes("join this")) {
       message = "This video is members-only.";
-    } else if (m.includes("age") || m.includes("Log in for access")) {
+    } else if (/not available in your country|blocked it in your country/i.test(m)) {
+      message = "This video is not available in this server's region.";
+    } else if (/age[- ]restricted|confirm your age|Log in for access/i.test(m)) {
       message = "This video is age-restricted or requires login.";
     } else if (m.includes("Timed out")) {
       message = "Timed out while contacting the media server. Please try again.";
+    } else if (/bot|Sign in|PO token|403|429|too many requests|page needs to be reloaded/i.test(m)) {
+      message = "YouTube is temporarily limiting requests from this server. Please try again in a minute.";
     }
     logEvent("error", "info_extraction_failed", {
       reqId,

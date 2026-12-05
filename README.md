@@ -90,7 +90,18 @@ Create a `.env.local` file in the root directory:
 # Optional custom paths if yt-dlp or ffmpeg are not in standard PATH
 YTDLP_PATH=yt-dlp
 FFMPEG_PATH=ffmpeg
+
+# Optional: YouTube bot-check workarounds for VPS/datacenter IPs
+# YTDLP_COOKIES_FILE=/data/cookies.txt
+# YTDLP_PROXY=http://user:pass@host:port
 ```
+
+> **Deploying on a VPS?** YouTube treats datacenter IPs differently from residential
+> connections and may intermittently require a PO token or return `403`/`429` for
+> some videos. The extractor now tries the `visionos` player client first (the
+> most reliable from datacenters), but for consistent results export a logged-in
+> YouTube cookies file in Netscape format and set `YTDLP_COOKIES_FILE`, or point
+> `YTDLP_PROXY` at a residential proxy.
 
 ### 4. Run the development server
 ```bash

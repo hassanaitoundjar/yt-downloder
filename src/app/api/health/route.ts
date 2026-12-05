@@ -10,12 +10,15 @@ export const runtime = "nodejs";
 const YTDLP = process.env.YTDLP_PATH || "yt-dlp";
 const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 
-function checkBinary(bin: string, arg: string): boolean {
+function getBinaryVersion(bin: string, arg: string): string | null {
   try {
-    execFileSync(/*turbopackIgnore: true*/ bin, [arg], { stdio: "ignore", timeout: 3000 });
-    return true;
+    const output = execFileSync(/*turbopackIgnore: true*/ bin, [arg], {
+      encoding: "utf8",
+      timeout: 3000,
+    }).trim();
+    return output || null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -23,8 +26,10 @@ export async function GET() {
   const mem = process.memoryUsage();
   const cacheStats = await getCacheStats();
   const concurrency = getConcurrencyStats();
-  const ytdlpOk = checkBinary(YTDLP, "--version");
-  const ffmpegOk = checkBinary(FFMPEG, "-version");
+  const ytdlpVersion = getBinaryVersion(YTDLP, "--version");
+  const ffmpegVersion = getBinaryVersion(FFMPEG, "-version")?.split("\n")[0] ?? null;
+  const ytdlpOk = ytdlpVersion !== null;
+  const ffmpegOk = ffmpegVersion !== null;
   const healthy = ytdlpOk && ffmpegOk;
 
   return NextResponse.json(
@@ -36,6 +41,10 @@ export async function GET() {
       binaries: {
         ytdlp: ytdlpOk,
         ffmpeg: ffmpegOk,
+      },
+      versions: {
+        ytdlp: ytdlpVersion,
+        ffmpeg: ffmpegVersion,
       },
       memory: {
         rssMB: Math.round((mem.rss / 1024 / 1024) * 100) / 100,
