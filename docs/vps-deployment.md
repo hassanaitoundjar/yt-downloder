@@ -36,7 +36,14 @@ docker compose version
 ```
 
 ### Step 2: Configure Firewall (`ufw`)
-Allow SSH (`22`), HTTP (`80`), and HTTPS (`443`). Note that `docker-compose.yml` binds port `3000` exclusively to `127.0.0.1:3000` so the Next.js container is never exposed directly to the public internet bypassing your reverse proxy:
+Allow SSH (`22`), HTTP (`80`), and HTTPS (`443`). If Caddy/nginx runs on the host, publish the container port exclusively on loopback so the Next.js container is never exposed directly to the public internet bypassing your reverse proxy:
+
+```yaml
+    ports:
+      - "127.0.0.1:3000:3000"
+```
+
+If your container platform attaches its own proxy to the Compose network, this mapping is not required. Check with `curl -fsS http://127.0.0.1:3000/api/health` after startup.
 
 ```bash
 sudo ufw default deny incoming

@@ -26,7 +26,7 @@
 - 🎵 **YouTube to MP3 / Audio Extractor**: Transcode audio in real time to 192kbps LAME MP3 or extract native zero-generation-loss M4A (AAC) and WebM (Opus) streams.
 - 🖼️ **4-Tier Full-Resolution Thumbnail Grabber**: Instant preview and one-click download of `maxresdefault` (1920×1080), `sddefault` (640×480), `hqdefault` (480×360), and `mqdefault` (320×180) cover images.
 - ⚡ **Ultra-Fast In-Memory & Disk Caching**: Eliminates redundant metadata extraction by reusing cached manifests for repeat lookups and downloads.
-- 🔄 **On-the-Fly Remuxing & Streaming**: Utilizes `yt-dlp` and `ffmpeg` pipelines to stream merged video + audio directly to the browser with accurate real-time progress indicators.
+- ⚡ **Fast Lossless Remuxing**: Preloads the small audio track locally, streams the video-only format, and muxes both with FFmpeg `-c copy` — no re-encoding and no quality or audio loss.
 - 📜 **Browser-Local Download History**: Optional client-side history stored in `localStorage` with one-click clearing (100% database-free server architecture).
 - 🔍 **Production-Grade SEO & GEO Architecture**:
   - Truthful Schema.org JSON-LD structured data (`Organization`, `WebSite`, `WebApplication`, `BreadcrumbList`, `HowTo`, and 1:1 visible `FAQPage`).
@@ -102,6 +102,14 @@ FFMPEG_PATH=ffmpeg
 > most reliable from datacenters), but for consistent results export a logged-in
 > YouTube cookies file in Netscape format and set `YTDLP_COOKIES_FILE`, or point
 > `YTDLP_PROXY` at a residential proxy.
+
+> **Hosting requirement:** This app is **not serverless**. Downloads need a
+> long-running Node.js server with the `yt-dlp` and `ffmpeg` binaries installed
+> and writable temporary storage. Vercel/Netlify Functions cannot run this
+> pipeline (the live `/api/health` endpoint reports `degraded` with
+> `binaries: { ytdlp: false, ffmpeg: false }`). Deploy the included Docker image
+> on a VPS or container host instead — see
+> [`docs/vps-deployment.md`](docs/vps-deployment.md).
 
 ### 4. Run the development server
 ```bash

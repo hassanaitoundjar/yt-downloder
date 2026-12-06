@@ -16,6 +16,7 @@ YTDL is packaged as a single, stateless, database-free container using a multi-s
   - Installs the official standalone `yt-dlp` binary at `/usr/local/bin/yt-dlp`.
   - Runs as an unprivileged non-root user (`nextjs`, UID `1001`, GID `1001`).
   - Mounts `/tmp` (including `/tmp/ytdl-info-cache`) as an ephemeral in-memory `tmpfs` volume (`256 MB` cap in `docker-compose.yml`) so temporary metadata JSON files are fast, bounded, and automatically wiped on container restart.
+  - Writes short-lived preloaded audio tracks to `/var/tmp/ytdl-audio` on disk (`AUDIO_TMP_DIR`), so long videos and concurrent downloads do not consume the bounded `/tmp` tmpfs.
   - Configures a built-in Docker `HEALTHCHECK` polling `http://127.0.0.1:3000/api/health` every 30 seconds.
   - Requires **zero database containers** and **zero Redis containers**.
 
@@ -42,6 +43,7 @@ CACHE_TTL_MS: "1200000"      # 20 minutes
 MAX_CACHE_FILES: "200"
 MAX_CACHE_BYTES: "52428800"  # 50 MB
 CACHE_DIR: "/tmp/ytdl-info-cache"
+AUDIO_TMP_DIR: "/var/tmp/ytdl-audio"  # disk-backed audio preloads
 ```
 
 ### 2.2 Build and Start the Container
