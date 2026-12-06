@@ -108,8 +108,8 @@ FFMPEG_PATH=ffmpeg
 > and writable temporary storage. Vercel/Netlify Functions cannot run this
 > pipeline (the live `/api/health` endpoint reports `degraded` with
 > `binaries: { ytdlp: false, ffmpeg: false }`). Deploy the included Docker image
-> on a VPS or container host instead — see
-> [`docs/vps-deployment.md`](docs/vps-deployment.md).
+> on a VPS or container host instead — follow the step-by-step
+> [`docs/publish-online-tutorial.md`](docs/publish-online-tutorial.md).
 
 ### 4. Run the development server
 ```bash

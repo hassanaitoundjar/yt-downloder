@@ -2,6 +2,10 @@
 
 **Project**: YTDL (`yt-downloader-nextjs` v1.0.0 — Database-Free Container Architecture)
 
+> For a complete, beginner-friendly public deployment walkthrough (DNS, HTTPS,
+> firewall, verification, updates), see
+> [`publish-online-tutorial.md`](publish-online-tutorial.md).
+
 ---
 
 ## 1. Container Architecture Overview

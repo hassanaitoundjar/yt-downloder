@@ -3,6 +3,9 @@
 **Project**: YTDL (`yt-downloader-nextjs` v1.0.0)  
 **Target OS**: Ubuntu 22.04 / 24.04 LTS or Debian 12 (Bookworm) on a clean Linux VPS.
 
+> For a single end-to-end walkthrough with DNS, verification, and go-live
+> checks, see [`publish-online-tutorial.md`](publish-online-tutorial.md).
+
 ---
 
 ## 1. Server Prerequisites & Sizing Recommendations
