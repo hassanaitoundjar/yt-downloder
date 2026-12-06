@@ -4,29 +4,21 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "MP4 vs WebM & YouTube Video Resolutions Explained (144p to 4K)",
+export const metadata: Metadata = buildPageMetadata({
+  title: "MP4 vs WebM: Video Formats & 4K Resolutions",
   description:
-    "Compare MP4 (H.264/AVC + AAC) and WebM (VP9/AV1 + Opus) video formats, understand YouTube resolution tiers from 144p to 4K 2160p, and check video editor compatibility.",
-  alternates: {
-    canonical: "/mp4-vs-webm-video-formats",
-  },
-  openGraph: {
-    title: "MP4 vs WebM & YouTube Video Resolutions Explained (144p to 4K)",
-    description:
-      "Technical comparison of H.264 MP4 vs VP9/AV1 WebM containers, YouTube DASH stream resolutions, and NLE video editing compatibility.",
-    url: `${siteConfig.url}/mp4-vs-webm-video-formats`,
-    type: "article",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "MP4 vs WebM & YouTube Video Resolutions Guide",
-    description:
-      "Learn when to choose H.264 MP4 or VP9/AV1 WebM when downloading 1080p and 4K YouTube videos.",
-  },
-};
+    "Compare MP4 (H.264 + AAC) and WebM (VP9/AV1 + Opus) containers, YouTube resolution tiers from 144p to 4K 2160p, and video editing compatibility.",
+  path: "/mp4-vs-webm-video-formats",
+  ogType: "article",
+  ogTitle: "MP4 vs WebM & YouTube Video Resolutions Explained (144p to 4K)",
+  ogDescription:
+    "Technical comparison of H.264 MP4 vs VP9/AV1 WebM containers, YouTube DASH stream resolutions, and NLE video editing compatibility.",
+  twitterTitle: "MP4 vs WebM & YouTube Video Resolutions Guide",
+  twitterDescription:
+    "Learn when to choose H.264 MP4 or VP9/AV1 WebM when downloading 1080p and 4K YouTube videos.",
+});
 
 const formatGuideFaqs: FAQEntry[] = [
   {

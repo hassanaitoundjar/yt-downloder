@@ -4,29 +4,21 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "How to Download YouTube & TikTok Videos in 4K, on iPhone, Android & PC",
+export const metadata: Metadata = buildPageMetadata({
+  title: "How to Download YouTube Videos (4K, iOS & Android)",
   description:
-    "Step-by-step guide to downloading public YouTube videos in 4K (2160p) and 1080p, saving MP4 files on iPhone (iOS Safari) and Android, and downloading Shorts offline.",
-  alternates: {
-    canonical: "/how-to-download-videos",
-  },
-  openGraph: {
-    title: "How to Download YouTube & TikTok Videos in 4K, on iPhone, Android & PC",
-    description:
-      "Practical instructions for saving 4K Ultra HD streams, moving downloaded MP4 videos to the iPhone Camera Roll, and downloading on Android and Desktop.",
-    url: `${siteConfig.url}/how-to-download-videos`,
-    type: "article",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "How to Download YouTube & TikTok Videos (4K, iPhone & Android Guide)",
-    description:
-      "Learn how to save 4K YouTube videos, vertical Shorts, and TikTok clips on Windows, Mac, iOS Safari, and Android.",
-  },
-};
+    "Step-by-step guide to downloading public YouTube and TikTok videos in 4K and 1080p MP4 on iPhone (iOS Safari), Android, Windows, and macOS browsers.",
+  path: "/how-to-download-videos",
+  ogType: "article",
+  ogTitle: "How to Download YouTube & TikTok Videos in 4K, on iPhone, Android & PC",
+  ogDescription:
+    "Practical instructions for saving 4K Ultra HD streams, moving downloaded MP4 videos to the iPhone Camera Roll, and downloading on Android and Desktop.",
+  twitterTitle: "How to Download YouTube Videos (4K, iPhone & Android Guide)",
+  twitterDescription:
+    "Learn how to save 4K YouTube videos, vertical Shorts, and TikTok clips on Windows, Mac, iOS Safari, and Android.",
+});
 
 const guideFaqs: FAQEntry[] = [
   {

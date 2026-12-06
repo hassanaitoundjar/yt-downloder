@@ -28,6 +28,17 @@ interface StructuredDataProps {
   howToSteps?: HowToStepEntry[];
 }
 
+const ROUTES_WITH_CUSTOM_OG = new Set([
+  "/",
+  "/youtube-shorts-downloader",
+  "/youtube-to-mp3",
+  "/youtube-thumbnail-downloader",
+  "/tiktok-video-downloader",
+  "/how-to-download-videos",
+  "/mp4-vs-webm-video-formats",
+  "/mp3-vs-m4a-audio-guide",
+]);
+
 function JsonLdScript({ data }: { data: Record<string, unknown> }) {
   return (
     <script
@@ -52,18 +63,30 @@ export default function StructuredData({
   howToSteps,
 }: StructuredDataProps) {
   const currentUrl = `${siteConfig.url}${canonicalPath === "/" ? "" : canonicalPath}`;
+  const orgId = `${siteConfig.url}/#organization`;
+  const websiteId = `${siteConfig.url}/#website`;
+  const socialImageUrl = ROUTES_WITH_CUSTOM_OG.has(canonicalPath)
+    ? `${currentUrl === siteConfig.url ? siteConfig.url : currentUrl}/opengraph-image`
+    : `${siteConfig.url}${siteConfig.ogImage}`;
 
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
+    "@id": orgId,
     name: siteConfig.name,
     legalName: siteConfig.legalName,
     url: siteConfig.url,
-    logo: `${siteConfig.url}/icon-512.png`,
+    logo: {
+      "@type": "ImageObject",
+      url: `${siteConfig.url}/icon-512.png`,
+      width: 512,
+      height: 512,
+    },
     contactPoint: {
       "@type": "ContactPoint",
       contactType: "customer support",
       email: siteConfig.contactEmail,
+      url: `${siteConfig.url}/contact`,
       availableLanguage: ["English"],
     },
   };
@@ -71,23 +94,37 @@ export default function StructuredData({
   const webSite = {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    "@id": websiteId,
     name: siteConfig.name,
     url: siteConfig.url,
     description: siteConfig.description,
+    inLanguage: "en-US",
+    publisher: {
+      "@id": orgId,
+    },
   };
 
-  // No fabricated ratings or reviews — strictly truthful WebApplication schema
+  // Strictly truthful WebApplication schema — zero fabricated reviews or ratings
   const webApplication = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
+    "@id": `${currentUrl}#webapp`,
     name: toolName,
     applicationCategory: "MultimediaApplication",
     applicationSubCategory: "Video & Audio Downloader",
     url: currentUrl,
     description: toolDescription,
+    image: socialImageUrl,
+    inLanguage: "en-US",
     operatingSystem: "Windows, macOS, Linux, iOS, Android",
     browserRequirements: "Requires a modern web browser with JavaScript enabled",
     isAccessibleForFree: true,
+    publisher: {
+      "@id": orgId,
+    },
+    isPartOf: {
+      "@id": websiteId,
+    },
     offers: {
       "@type": "Offer",
       price: "0",
@@ -103,11 +140,39 @@ export default function StructuredData({
     ],
   };
 
+  const techArticle =
+    type === "guide"
+      ? {
+          "@context": "https://schema.org",
+          "@type": "TechArticle",
+          "@id": `${currentUrl}#article`,
+          headline: toolName,
+          description: toolDescription,
+          url: currentUrl,
+          mainEntityOfPage: currentUrl,
+          image: socialImageUrl,
+          datePublished: "2026-10-15",
+          dateModified: siteConfig.lastUpdated,
+          inLanguage: "en-US",
+          author: {
+            "@id": orgId,
+          },
+          publisher: {
+            "@id": orgId,
+          },
+          isPartOf: {
+            "@id": websiteId,
+          },
+        }
+      : null;
+
+  // Emit HowTo schema ONLY when the page genuinely renders instructional steps
   const howTo =
     howToSteps && howToSteps.length > 0
       ? {
           "@context": "https://schema.org",
           "@type": "HowTo",
+          "@id": `${currentUrl}#howto`,
           name: howToTitle || `How to Use ${toolName}`,
           description:
             howToDescription ||
@@ -142,6 +207,7 @@ export default function StructuredData({
   const breadcrumbList = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
+    "@id": `${currentUrl}#breadcrumb`,
     itemListElement: activeBreadcrumbs.map((b, idx) => ({
       "@type": "ListItem",
       position: idx + 1,
@@ -152,12 +218,13 @@ export default function StructuredData({
     })),
   };
 
-  // Only emit FAQPage schema when visible FAQs are explicitly provided by the page
+  // Emit FAQPage schema ONLY when visible FAQs are explicitly provided by the page
   const faqPage =
     faqs && faqs.length > 0
       ? {
           "@context": "https://schema.org",
           "@type": "FAQPage",
+          "@id": `${currentUrl}#faq`,
           mainEntity: faqs.map((faq) => ({
             "@type": "Question",
             name: faq.question,
@@ -176,6 +243,7 @@ export default function StructuredData({
       {(type === "homepage" || type === "tool") && (
         <JsonLdScript data={webApplication} />
       )}
+      {techArticle && <JsonLdScript data={techArticle} />}
       {howTo && <JsonLdScript data={howTo} />}
       <JsonLdScript data={breadcrumbList} />
       {faqPage && <JsonLdScript data={faqPage} />}

@@ -2,28 +2,22 @@ import { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import StructuredData from "@/components/StructuredData";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "Contact Us - Technical Support & Feedback",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Contact Us - Technical Support & Bug Reports",
   description:
-    "Contact the YTDL support team for assistance, bug reports, or questions regarding our YouTube and TikTok video and audio download tools.",
-  alternates: {
-    canonical: "/contact",
-  },
-  openGraph: {
-    title: "Contact Us - YTDL Support & Feedback",
-    description:
-      "Get in touch with the YTDL team for technical support, bug reports, or copyright inquiries.",
-    url: `${siteConfig.url}/contact`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Contact YTDL Support",
-    description: "Reach out to the YTDL team for download troubleshooting and feedback.",
-  },
-};
+    "Contact the YTDL team for technical support, stream extraction bug reports, feedback, or copyright inquiries about our video and audio tools.",
+  path: "/contact",
+  ogTitle: "Contact Us - YTDL Support & Feedback",
+  ogDescription:
+    "Get in touch with the YTDL team for technical support, bug reports, or copyright inquiries.",
+  twitterTitle: "Contact YTDL Support",
+  twitterDescription:
+    "Reach out to the YTDL team for download troubleshooting and feedback.",
+  useDefaultSocialImages: true,
+  socialImageAlt: "Contact YTDL Technical Support",
+});
 
 export default function ContactPage() {
   return (
@@ -97,6 +91,23 @@ export default function ContactPage() {
               <li>Your operating system and browser version (e.g., Chrome on Windows, Safari on iOS)</li>
               <li>The selected video resolution or audio format and any error toast displayed</li>
             </ul>
+          </div>
+
+          <div className="pt-4 border-t border-slate-200">
+            <h2 className="text-lg font-bold text-slate-900 mb-1">
+              Copyright, Fair Use &amp; Privacy Inquiries
+            </h2>
+            <p className="text-slate-600 text-sm leading-relaxed">
+              YTDL operates as a stateless browser streaming utility and stores zero permanent media files on its servers. For intellectual property questions or data-handling details, please review our{" "}
+              <Link href="/terms" className="text-red-600 font-semibold hover:underline">
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="text-red-600 font-semibold hover:underline">
+                Privacy Policy
+              </Link>{" "}
+              before emailing our team.
+            </p>
           </div>
         </div>
       </div>

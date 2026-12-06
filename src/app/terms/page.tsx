@@ -2,28 +2,21 @@ import { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import StructuredData from "@/components/StructuredData";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "Terms of Service - Copyright, Fair Use & Legal Guidelines",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Terms of Service - Fair Use & Copyright Rules",
   description:
-    "Terms and conditions for using the YTDL YouTube and TikTok video, audio, and thumbnail download tools. Review permitted personal and fair-use guidelines.",
-  alternates: {
-    canonical: "/terms",
-  },
-  openGraph: {
-    title: "Terms of Service - YTDL",
-    description:
-      "Terms and conditions governing the use of YTDL online video and audio downloader tools.",
-    url: `${siteConfig.url}/terms`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Terms of Service - YTDL",
-    description: "Copyright, fair use, and permitted usage terms for YTDL.",
-  },
-};
+    "Review the YTDL Terms of Service covering personal offline viewing, Creative Commons media, creator backups, copyright compliance, and acceptable use.",
+  path: "/terms",
+  ogTitle: "Terms of Service - YTDL",
+  ogDescription:
+    "Terms and conditions governing the use of YTDL online video and audio downloader tools.",
+  twitterTitle: "Terms of Service - YTDL",
+  twitterDescription: "Copyright, fair use, and permitted usage terms for YTDL.",
+  useDefaultSocialImages: true,
+  socialImageAlt: "YTDL Terms of Service",
+});
 
 export default function TermsPage() {
   return (

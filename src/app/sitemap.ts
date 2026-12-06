@@ -6,8 +6,8 @@ import { siteConfig } from "@/lib/seo-config";
  * Avoids dynamic `new Date()` timestamps on every request so crawlers
  * receive truthful lastmod signals.
  */
-const CONTENT_LAST_MODIFIED = new Date("2026-11-22T00:00:00.000Z");
-const LEGAL_LAST_MODIFIED = new Date("2026-10-15T00:00:00.000Z");
+const CONTENT_LAST_MODIFIED = new Date("2026-12-06T00:00:00.000Z");
+const LEGAL_LAST_MODIFIED = new Date("2026-12-06T00:00:00.000Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = siteConfig.url;

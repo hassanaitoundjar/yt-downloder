@@ -3,29 +3,22 @@ import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import StructuredData from "@/components/StructuredData";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "About YTDL - Streaming Media Architecture & Fair Use",
+export const metadata: Metadata = buildPageMetadata({
+  title: "About YTDL - Streaming Architecture & Privacy",
   description:
-    "Learn how YTDL works under the hood: real-time yt-dlp stream extraction, lossless FFmpeg fragmented-MP4 remuxing, privacy-first design, and fair-use commitment.",
-  alternates: {
-    canonical: "/about",
-  },
-  openGraph: {
-    title: "About YTDL - Browser-Based Video & Audio Streaming Architecture",
-    description:
-      "Discover how YTDL delivers fast, adware-free video and audio downloads using yt-dlp and on-the-fly FFmpeg remuxing.",
-    url: `${siteConfig.url}/about`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "About YTDL - Modern Video & Audio Downloader",
-    description:
-      "Technical overview of YTDL's real-time remuxing pipeline and privacy principles.",
-  },
-};
+    "Learn how YTDL works under the hood: real-time yt-dlp extraction, lossless FFmpeg fragmented-MP4 remuxing, zero-database privacy, and fair-use rules.",
+  path: "/about",
+  ogTitle: "About YTDL - Browser-Based Video & Audio Streaming Architecture",
+  ogDescription:
+    "Discover how YTDL delivers fast, adware-free video and audio downloads using yt-dlp and on-the-fly FFmpeg remuxing.",
+  twitterTitle: "About YTDL - Modern Video & Audio Downloader",
+  twitterDescription:
+    "Technical overview of YTDL's real-time remuxing pipeline and privacy principles.",
+  useDefaultSocialImages: true,
+  socialImageAlt: "About YTDL - Streaming Media Architecture and Privacy",
+});
 
 export default function AboutPage() {
   return (

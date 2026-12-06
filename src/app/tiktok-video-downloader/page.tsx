@@ -5,29 +5,20 @@ import Downloader from "@/components/Downloader";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "TikTok Video Downloader - Save HD MP4 Without Watermark",
+export const metadata: Metadata = buildPageMetadata({
+  title: "TikTok Video Downloader - HD MP4 No Watermark",
   description:
-    "Download public TikTok videos in Full HD 1080p or 720p MP4 without watermarks, or extract TikTok audio tracks as MP3/M4A. Free online TikTok downloader for mobile and PC.",
-  alternates: {
-    canonical: "/tiktok-video-downloader",
-  },
-  openGraph: {
-    title: "TikTok Video Downloader - Save HD MP4 Without Watermark",
-    description:
-      "Download public TikTok videos in HD MP4 without watermarks or extract original audio tracks as MP3 directly in your browser.",
-    url: `${siteConfig.url}/tiktok-video-downloader`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "TikTok Video Downloader - HD MP4 Without Watermark",
-    description:
-      "Save public TikTok videos in HD MP4 without watermarks and extract TikTok MP3 audio in seconds.",
-  },
-};
+    "Download public TikTok videos in Full HD 1080p MP4 without watermarks or extract original MP3/M4A audio in your browser on iPhone, Android, Mac, or PC.",
+  path: "/tiktok-video-downloader",
+  ogTitle: "TikTok Video Downloader - Save HD MP4 Without Watermark",
+  ogDescription:
+    "Download public TikTok videos in HD MP4 without watermarks or extract original audio tracks as MP3 directly in your browser.",
+  twitterTitle: "TikTok Video Downloader - HD MP4 Without Watermark",
+  twitterDescription:
+    "Save public TikTok videos in HD MP4 without watermarks and extract TikTok MP3 audio in seconds.",
+});
 
 const tiktokFaqs: FAQEntry[] = [
   {
@@ -236,10 +227,14 @@ export default function TikTokDownloaderPage() {
                   <strong>Also Saving Vertical Videos from YouTube?</strong> If you work with short-form vertical content across platforms, try our{" "}
                   <Link href="/youtube-shorts-downloader" className="text-red-600 font-semibold hover:underline">
                     YouTube Shorts Downloader
-                  </Link>{" "}
-                  or our primary{" "}
+                  </Link>
+                  , our primary{" "}
                   <Link href="/" className="text-red-600 font-semibold hover:underline">
                     YouTube Video Downloader
+                  </Link>
+                  , or our{" "}
+                  <Link href="/how-to-download-videos#shorts-offline" className="text-red-600 font-semibold hover:underline">
+                    offline mobile saving guide
                   </Link>
                   .
                 </p>

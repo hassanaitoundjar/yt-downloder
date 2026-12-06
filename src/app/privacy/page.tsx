@@ -2,28 +2,21 @@ import { Metadata } from "next";
 import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import StructuredData from "@/components/StructuredData";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy - Data Handling & Streaming Security",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Privacy Policy - Stateless Streaming & Safety",
   description:
-    "Review the YTDL Privacy Policy. Learn how video and audio URLs are streamed in real time, how temporary metadata caching works, and how we protect your privacy.",
-  alternates: {
-    canonical: "/privacy",
-  },
-  openGraph: {
-    title: "Privacy Policy - YTDL Video & Audio Downloader",
-    description:
-      "Transparent privacy documentation covering real-time media streaming, temporary cache expiration, and zero account requirements.",
-    url: `${siteConfig.url}/privacy`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Privacy Policy - YTDL",
-    description: "Learn how YTDL handles video URLs and protects user privacy.",
-  },
-};
+    "Read the YTDL Privacy Policy covering stateless real-time media streaming, 20-minute ephemeral metadata caching, local history, and zero user tracking.",
+  path: "/privacy",
+  ogTitle: "Privacy Policy - YTDL Video & Audio Downloader",
+  ogDescription:
+    "Transparent privacy documentation covering real-time media streaming, temporary cache expiration, and zero account requirements.",
+  twitterTitle: "Privacy Policy - YTDL",
+  twitterDescription: "Learn how YTDL handles video URLs and protects user privacy.",
+  useDefaultSocialImages: true,
+  socialImageAlt: "YTDL Privacy Policy - Stateless Streaming Security",
+});
 
 export default function PrivacyPage() {
   return (

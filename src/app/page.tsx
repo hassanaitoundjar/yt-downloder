@@ -4,26 +4,16 @@ import Downloader from "@/components/Downloader";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: siteConfig.defaultTitle,
+  absoluteTitle: true,
   description: siteConfig.description,
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    title: siteConfig.defaultTitle,
-    description: siteConfig.description,
-    url: siteConfig.url,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: siteConfig.defaultTitle,
-    description: siteConfig.description,
-  },
-};
+  path: "/",
+  ogTitle: "YouTube Video Downloader - Save 4K & 1080p MP4 Online",
+  twitterTitle: "YouTube Video Downloader - Free 4K & 1080p MP4",
+});
 
 const homeFaqs: FAQEntry[] = [
   {
@@ -157,9 +147,13 @@ export default function HomePage() {
                 MP4 vs. WebM vs. Audio: Choosing the Right Format
               </h2>
               <p className="mt-3 text-slate-600 text-sm sm:text-base">
-                Different devices and editing workflows require specific containers and codecs. Use this comparison table to pick the best stream for your needs, or read our full{" "}
+                Different devices and editing workflows require specific containers and codecs. Use this comparison table to pick the best stream for your needs, or explore our{" "}
                 <Link href="/mp4-vs-webm-video-formats" className="text-red-700 font-semibold underline-offset-2 hover:underline">
                   MP4 vs WebM &amp; Video Resolutions Guide
+                </Link>{" "}
+                and{" "}
+                <Link href="/mp3-vs-m4a-audio-guide" className="text-red-700 font-semibold underline-offset-2 hover:underline">
+                  MP3 vs M4A Audio Bitrate Guide
                 </Link>
                 .
               </p>

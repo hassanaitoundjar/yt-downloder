@@ -478,7 +478,16 @@ async function main() {
     "npx",
     ["next", "start", "-p", String(PORT)],
     {
-      env: { ...process.env, DISABLE_DB: "1", NODE_ENV: "production" },
+      env: {
+        ...process.env,
+        DISABLE_DB: "1",
+        NODE_ENV: "production",
+        HTTP_PROXY: "",
+        HTTPS_PROXY: "",
+        http_proxy: "",
+        https_proxy: "",
+        NO_PROXY: "127.0.0.1,localhost",
+      },
       stdio: ["ignore", "pipe", "pipe"],
     }
   );

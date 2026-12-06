@@ -3,29 +3,22 @@ import Link from "next/link";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "Frequently Asked Questions (FAQ) - Formats, Quality & Privacy",
+export const metadata: Metadata = buildPageMetadata({
+  title: "Frequently Asked Questions - Video & MP3 Help",
   description:
-    "Answers to frequently asked questions about YTDL: how 4K/1080p MP4 remuxing works, YouTube to MP3 audio bitrates, watermark-free TikTok downloads, privacy, and fair use.",
-  alternates: {
-    canonical: "/faq",
-  },
-  openGraph: {
-    title: "Frequently Asked Questions (FAQ) - YTDL Video & Audio Downloader",
-    description:
-      "Technical answers covering video formats, audio codecs, mobile compatibility, privacy, and copyright rules.",
-    url: `${siteConfig.url}/faq`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "YTDL Frequently Asked Questions - Video & Audio Downloader",
-    description:
-      "Everything you need to know about downloading YouTube videos, Shorts, TikTok clips, MP3 audio, and thumbnails.",
-  },
-};
+    "Answers to common questions about YTDL: 4K and 1080p MP4 FFmpeg remuxing, YouTube to MP3 bitrates, watermark-free TikTok downloads, privacy, and fair use.",
+  path: "/faq",
+  ogTitle: "Frequently Asked Questions (FAQ) - YTDL Video & Audio Downloader",
+  ogDescription:
+    "Technical answers covering video formats, audio codecs, mobile compatibility, privacy, and copyright rules.",
+  twitterTitle: "YTDL Frequently Asked Questions - Video & Audio Help",
+  twitterDescription:
+    "Answers about downloading YouTube videos, Shorts, TikTok clips, MP3 audio, and thumbnails.",
+  useDefaultSocialImages: true,
+  socialImageAlt: "YTDL Frequently Asked Questions - Video and MP3 Help",
+});
 
 const faqCategories: { category: string; items: FAQEntry[] }[] = [
   {
@@ -141,11 +134,19 @@ export default function FAQPage() {
               Frequently Asked Questions (FAQ)
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-              Clear, accurate answers about how YTDL extracts video and audio streams, which formats work best on your device, and how we protect user privacy. Need a step-by-step walkthrough? Read our{" "}
+              Clear, accurate answers about how YTDL extracts video and audio streams, which formats work best on your device, and how we protect user privacy. Explore our{" "}
               <Link href="/how-to-download-videos" className="text-red-600 font-semibold hover:underline">
                 How to Download Videos Guide
               </Link>
-              .
+              ,{" "}
+              <Link href="/mp4-vs-webm-video-formats" className="text-red-600 font-semibold hover:underline">
+                MP4 vs WebM Resolution Guide
+              </Link>
+              , and{" "}
+              <Link href="/mp3-vs-m4a-audio-guide" className="text-red-600 font-semibold hover:underline">
+                MP3 vs M4A Audio Guide
+              </Link>{" "}
+              for deeper format specifications.
             </p>
           </header>
 

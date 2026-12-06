@@ -5,29 +5,20 @@ import Downloader from "@/components/Downloader";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "YouTube to MP3 Converter - Extract MP3 & M4A Audio Online",
+export const metadata: Metadata = buildPageMetadata({
+  title: "YouTube to MP3 Converter - Free MP3 & M4A Audio",
   description:
-    "Convert public YouTube videos to MP3 (192kbps LAME) or extract lossless native M4A (AAC) and WebM (Opus) audio tracks in your browser. Free online YouTube audio downloader.",
-  alternates: {
-    canonical: "/youtube-to-mp3",
-  },
-  openGraph: {
-    title: "YouTube to MP3 Converter - Extract MP3 & M4A Audio Online",
-    description:
-      "Convert public YouTube videos to MP3 or download native M4A/Opus audio streams for free with no software required.",
-    url: `${siteConfig.url}/youtube-to-mp3`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "YouTube to MP3 Converter - Free Audio Extractor",
-    description:
-      "Extract MP3, M4A, and Opus audio tracks from public YouTube videos directly in your browser.",
-  },
-};
+    "Convert public YouTube videos to 192kbps LAME MP3 or extract native M4A (AAC) and Opus audio in your browser. Free online audio extractor, no sign-up.",
+  path: "/youtube-to-mp3",
+  ogTitle: "YouTube to MP3 Converter - Extract MP3 & M4A Audio Online",
+  ogDescription:
+    "Convert public YouTube videos to 192kbps MP3 or download native M4A and Opus audio streams in your browser.",
+  twitterTitle: "YouTube to MP3 Converter - Free Audio Extractor",
+  twitterDescription:
+    "Extract 192kbps MP3, M4A, and Opus audio tracks from public YouTube videos directly in your browser.",
+});
 
 const mp3Faqs: FAQEntry[] = [
   {
@@ -187,6 +178,10 @@ export default function YouTubeToMp3Page() {
               for 4K and 1080p MP4 downloads. To extract audio from TikTok clips, visit our{" "}
               <Link href="/tiktok-video-downloader" className="text-red-600 font-semibold hover:underline">
                 TikTok Video &amp; Audio Downloader
+              </Link>
+              , or follow our{" "}
+              <Link href="/how-to-download-videos" className="text-red-600 font-semibold hover:underline">
+                iPhone, Android &amp; Desktop Saving Guide
               </Link>
               .
             </p>

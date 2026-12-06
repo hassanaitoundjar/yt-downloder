@@ -4,29 +4,21 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "MP3 vs M4A (AAC) vs Opus: YouTube Audio Quality & Bitrates Explained",
+export const metadata: Metadata = buildPageMetadata({
+  title: "MP3 vs M4A vs Opus: Audio Bitrates Explained",
   description:
-    "Compare MP3, M4A (AAC-LC), and WebM (Opus) audio formats when extracting audio from YouTube. Learn how YouTube encodes 160kbps Opus and 128kbps AAC streams.",
-  alternates: {
-    canonical: "/mp3-vs-m4a-audio-guide",
-  },
-  openGraph: {
-    title: "MP3 vs M4A (AAC) vs Opus: YouTube Audio Quality & Bitrates Explained",
-    description:
-      "Technical breakdown of YouTube audio bitrates (itag 251 Opus vs itag 140 M4A vs 192kbps LAME MP3) and how to avoid transcoding generation loss.",
-    url: `${siteConfig.url}/mp3-vs-m4a-audio-guide`,
-    type: "article",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "MP3 vs M4A vs Opus: YouTube Audio Bitrate Guide",
-    description:
-      "Understand real YouTube audio bitrates and choose between native M4A/Opus and 192kbps LAME MP3.",
-  },
-};
+    "Compare 192kbps LAME MP3, native 128kbps M4A (AAC-LC), and 160kbps WebM (Opus) audio formats to avoid generation loss when saving YouTube audio.",
+  path: "/mp3-vs-m4a-audio-guide",
+  ogType: "article",
+  ogTitle: "MP3 vs M4A (AAC) vs Opus: YouTube Audio Quality & Bitrates Explained",
+  ogDescription:
+    "Technical breakdown of YouTube audio bitrates (itag 251 Opus vs itag 140 M4A vs 192kbps LAME MP3) and how to avoid transcoding generation loss.",
+  twitterTitle: "MP3 vs M4A vs Opus: YouTube Audio Bitrate Guide",
+  twitterDescription:
+    "Understand real YouTube audio bitrates and choose between native M4A/Opus and 192kbps LAME MP3.",
+});
 
 const audioGuideFaqs: FAQEntry[] = [
   {

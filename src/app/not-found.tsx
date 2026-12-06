@@ -4,10 +4,19 @@ import { coreTools } from "@/lib/seo-config";
 
 export const metadata: Metadata = {
   title: "404 - Page Not Found",
-  description: "The requested page could not be found. Explore our free YouTube and TikTok video, audio, and thumbnail downloader tools.",
-  robots: {
-    index: false,
-    follow: false,
+  description:
+    "The requested page could not be found. Explore our free YouTube and TikTok video, audio, and thumbnail downloader tools.",
+  openGraph: {
+    title: "404 - Page Not Found | YTDL",
+    description:
+      "The requested page could not be found. Explore our free YouTube and TikTok video, audio, and thumbnail downloader tools.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "404 - Page Not Found | YTDL",
+    description:
+      "The requested page could not be found. Explore our free YouTube and TikTok downloader tools.",
   },
 };
 

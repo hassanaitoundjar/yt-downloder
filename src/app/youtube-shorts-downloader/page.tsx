@@ -5,29 +5,20 @@ import Downloader from "@/components/Downloader";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "YouTube Shorts Downloader - Save HD 1080p Vertical MP4 Videos",
+export const metadata: Metadata = buildPageMetadata({
+  title: "YouTube Shorts Downloader - HD 1080p MP4 Online",
   description:
-    "Download public YouTube Shorts in full HD 1080p (1080x1920) MP4 with original stereo audio and no added watermarks. Free online Shorts downloader for iPhone, Android, and PC.",
-  alternates: {
-    canonical: "/youtube-shorts-downloader",
-  },
-  openGraph: {
-    title: "YouTube Shorts Downloader - Save HD 1080p Vertical MP4 Videos",
-    description:
-      "Download public YouTube Shorts in full HD 1080p vertical MP4 format with synchronized audio. Free and browser-based.",
-    url: `${siteConfig.url}/youtube-shorts-downloader`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "YouTube Shorts Downloader - Free HD MP4 Download",
-    description:
-      "Save vertical 9:16 YouTube Shorts in 1080p MP4 with audio directly in your browser.",
-  },
-};
+    "Download public YouTube Shorts in 1080p (1080x1920) vertical MP4 with stereo audio and no added watermarks. Works on iPhone, Android, Mac, and PC.",
+  path: "/youtube-shorts-downloader",
+  ogTitle: "YouTube Shorts Downloader - Save HD 1080p Vertical MP4 Videos",
+  ogDescription:
+    "Download public YouTube Shorts in full HD 1080x1920 vertical MP4 format with synchronized audio. Free and browser-based.",
+  twitterTitle: "YouTube Shorts Downloader - Free HD MP4 Download",
+  twitterDescription:
+    "Save vertical 9:16 YouTube Shorts in 1080p MP4 with audio directly in your browser.",
+});
 
 const shortsFaqs: FAQEntry[] = [
   {
@@ -189,7 +180,15 @@ export default function YouTubeShortsPage() {
                   <Link href="/tiktok-video-downloader" className="text-red-600 font-semibold hover:underline">
                     TikTok Video Downloader
                   </Link>{" "}
-                  for watermark-free TikTok MP4 saves.
+                  for watermark-free TikTok MP4 saves, or check our{" "}
+                  <Link href="/how-to-download-videos#iphone-ios" className="text-red-600 font-semibold hover:underline">
+                    mobile saving walkthrough
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/mp4-vs-webm-video-formats" className="text-red-600 font-semibold hover:underline">
+                    9:16 resolution guide
+                  </Link>
+                  .
                 </p>
               </div>
             </div>

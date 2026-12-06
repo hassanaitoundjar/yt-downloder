@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
+const rawSiteUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://videograbnow.online"
+).replace(/\/+$/, "");
+
 const securityHeaders = [
+  {
+    key: "Strict-Transport-Security",
+    value: "max-age=63072000; includeSubDomains",
+  },
   {
     key: "X-DNS-Prefetch-Control",
     value: "on",
@@ -24,6 +32,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   turbopack: {
     rules: {
       "*.css": {
@@ -52,6 +61,22 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      ...(rawSiteUrl.startsWith("https://")
+        ? [
+            {
+              source: "/:path*",
+              has: [
+                {
+                  type: "header" as const,
+                  key: "x-forwarded-proto",
+                  value: "http",
+                },
+              ],
+              destination: `${rawSiteUrl}/:path*`,
+              permanent: true,
+            },
+          ]
+        : []),
       {
         source: "/youtube-downloader",
         destination: "/",

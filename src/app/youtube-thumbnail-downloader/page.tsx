@@ -5,29 +5,20 @@ import Downloader from "@/components/Downloader";
 import StructuredData, { type FAQEntry } from "@/components/StructuredData";
 import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
-import { siteConfig } from "@/lib/seo-config";
+import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = {
-  title: "YouTube Thumbnail Downloader - Save HD maxresdefault Cover Images",
+export const metadata: Metadata = buildPageMetadata({
+  title: "YouTube Thumbnail Downloader - HD Cover Images",
   description:
-    "Preview and download original YouTube video and Shorts thumbnails in HD (1280x720 or 1920x1080 maxresdefault), SD (640x480), HQ (480x360), and MQ (320x180) JPEG formats.",
-  alternates: {
-    canonical: "/youtube-thumbnail-downloader",
-  },
-  openGraph: {
-    title: "YouTube Thumbnail Downloader - Save HD maxresdefault Cover Images",
-    description:
-      "Instant YouTube thumbnail grabber for all four official JPEG resolution tiers (maxresdefault HD, sddefault, hqdefault, mqdefault).",
-    url: `${siteConfig.url}/youtube-thumbnail-downloader`,
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "YouTube Thumbnail Downloader - MaxRes Cover Grabber",
-    description:
-      "Preview and save high-resolution YouTube video thumbnails in native 1280x720 / 1920x1080 JPEG format.",
-  },
-};
+    "Preview and download original YouTube video and Shorts thumbnails in HD 1280x720 (maxresdefault), SD 640x480, HQ 480x360, and MQ 320x180 JPEG formats.",
+  path: "/youtube-thumbnail-downloader",
+  ogTitle: "YouTube Thumbnail Downloader - Save HD maxresdefault Cover Images",
+  ogDescription:
+    "Instant YouTube thumbnail grabber for all four official JPEG resolution tiers (maxresdefault 1280x720 HD, sddefault, hqdefault, mqdefault).",
+  twitterTitle: "YouTube Thumbnail Downloader - HD Cover Grabber",
+  twitterDescription:
+    "Preview and save high-resolution YouTube video thumbnails in native 1280x720 maxresdefault JPEG format.",
+});
 
 const thumbnailFaqs: FAQEntry[] = [
   {
@@ -78,7 +69,7 @@ export default function YouTubeThumbnailPage() {
       <StructuredData
         type="tool"
         toolName="YouTube Thumbnail Downloader"
-        toolDescription="Preview and download YouTube video and Shorts thumbnails in HD (maxresdefault 1280x720 / 1920x1080), 640x480, 480x360, and 320x180 JPEG formats."
+        toolDescription="Preview and download YouTube video and Shorts thumbnails in HD 1280x720 (maxresdefault), 640x480, 480x360, and 320x180 JPEG formats."
         canonicalPath="/youtube-thumbnail-downloader"
         breadcrumbs={[
           { name: "Home", item: siteConfig.url },
@@ -111,7 +102,7 @@ export default function YouTubeThumbnailPage() {
         title="YouTube Thumbnail Downloader"
         badge="HD maxresdefault • All 4 Official JPEG Tiers • Live Dimension Check"
         description="Paste any YouTube video or Shorts URL to immediately preview and download all 4 official thumbnail resolutions (16:9 HD maxresdefault, SD, HQ, and 16:9 MQ)."
-        chips={["1280×720 / 1920×1080 (maxresdefault)", "640×480 (sddefault)", "480×360 (hqdefault)", "320×180 (mqdefault 16:9)", "Original CDN JPEG"]}
+        chips={["1280×720 HD (maxresdefault)", "640×480 (sddefault)", "480×360 (hqdefault)", "320×180 (mqdefault 16:9)", "Original CDN JPEG"]}
       />
 
       <section className="py-14 sm:py-16 bg-white px-4 border-b border-slate-200">
@@ -140,7 +131,7 @@ export default function YouTubeThumbnailPage() {
                 <tr>
                   <td className="px-5 py-4 font-bold text-slate-900">Maximum Resolution</td>
                   <td className="px-5 py-4"><code className="text-xs bg-slate-100 px-1.5 py-0.5 rounded">maxresdefault.jpg</code></td>
-                  <td className="px-5 py-4">1280 × 720 px (or 1920 × 1080 px)</td>
+                  <td className="px-5 py-4">1280 × 720 px (standard 16:9 HD)</td>
                   <td className="px-5 py-4">16:9 Widescreen</td>
                   <td className="px-5 py-4">No black bars; present on HD uploads &amp; custom thumbnails</td>
                 </tr>

@@ -1,19 +1,121 @@
+import type { Metadata } from "next";
+
 const rawSiteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://ytdl.demo.shiptemplates.com";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://videograbnow.online";
 
 export const siteConfig = {
   name: "YTDL",
   legalName: "YTDL Web Media Tools",
   url: rawSiteUrl.replace(/\/+$/, ""),
-  defaultTitle: "YouTube Video Downloader - Save 4K & 1080p MP4 Online",
+  defaultTitle: "YouTube Video Downloader - Free 4K & 1080p MP4 | YTDL",
   titleTemplate: "%s | YTDL",
   description:
-    "Download public YouTube videos in 4K, 1440p, 1080p, and 720p MP4 or WebM with original audio directly in your browser. Free online video downloader with no software required.",
-  ogImage: "/og-image.png",
+    "Download public YouTube videos in 4K, 1440p, 1080p, and 720p MP4 or WebM with original audio in your browser. Free online tool with no software needed.",
+  ogImage: "/opengraph-image",
+  twitterImage: "/twitter-image",
   locale: "en_US",
-  contactEmail: "contact@yt-downloader.com",
-  lastUpdated: "2026-11-22",
+  contactEmail:
+    process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@videograbnow.online",
+  lastUpdated: "2026-12-06",
 };
+
+export interface PageMetadataOptions {
+  title: string;
+  absoluteTitle?: boolean;
+  description: string;
+  path: string;
+  ogType?: "website" | "article";
+  ogTitle?: string;
+  ogDescription?: string;
+  twitterTitle?: string;
+  twitterDescription?: string;
+  /**
+   * Set true on pages without a co-located opengraph-image.tsx / twitter-image.tsx
+   * so they explicitly inherit the root 1200x630 ImageResponse endpoints.
+   */
+  useDefaultSocialImages?: boolean;
+  socialImageAlt?: string;
+}
+
+export function buildPageMetadata({
+  title,
+  absoluteTitle = false,
+  description,
+  path,
+  ogType = "website",
+  ogTitle,
+  ogDescription,
+  twitterTitle,
+  twitterDescription,
+  useDefaultSocialImages = false,
+  socialImageAlt,
+}: PageMetadataOptions): Metadata {
+  const canonicalUrl =
+    path === "/" ? siteConfig.url : `${siteConfig.url}${path}`;
+  const resolvedOgTitle = ogTitle || title;
+  const resolvedOgDesc = ogDescription || description;
+  const resolvedTwitterTitle = twitterTitle || resolvedOgTitle;
+  const resolvedTwitterDesc = twitterDescription || resolvedOgDesc;
+  const fallbackAlt =
+    socialImageAlt || `${siteConfig.name} - Online Video & Audio Downloader`;
+
+  return {
+    title: absoluteTitle ? { absolute: title } : title,
+    description,
+    alternates: {
+      canonical: path,
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
+    openGraph: {
+      title: resolvedOgTitle,
+      description: resolvedOgDesc,
+      url: canonicalUrl,
+      siteName: siteConfig.name,
+      locale: siteConfig.locale,
+      type: ogType,
+      ...(useDefaultSocialImages
+        ? {
+            images: [
+              {
+                url: `${siteConfig.url}${siteConfig.ogImage}`,
+                width: 1200,
+                height: 630,
+                alt: fallbackAlt,
+                type: "image/png",
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: resolvedTwitterTitle,
+      description: resolvedTwitterDesc,
+      ...(useDefaultSocialImages
+        ? {
+            images: [
+              {
+                url: `${siteConfig.url}${siteConfig.twitterImage}`,
+                width: 1200,
+                height: 630,
+                alt: fallbackAlt,
+              },
+            ],
+          }
+        : {}),
+    },
+  };
+}
 
 export interface ToolDefinition {
   title: string;
@@ -64,7 +166,7 @@ export const coreTools: ToolDefinition[] = [
     title: "YouTube Thumbnail Downloader",
     shortTitle: "YouTube Thumbnail Downloader",
     description:
-      "Preview and save all official YouTube JPEG cover tiers (maxresdefault HD, sddefault, hqdefault, mqdefault) with live dimension detection.",
+      "Preview and save all official YouTube JPEG cover tiers (maxresdefault 1280×720 HD, sddefault, hqdefault, mqdefault) with live dimension detection.",
     href: "/youtube-thumbnail-downloader",
     badge: "HD MaxRes JPEG",
     platform: "youtube",
