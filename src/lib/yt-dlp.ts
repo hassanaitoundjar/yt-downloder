@@ -553,6 +553,11 @@ async function extractRaw(url: string): Promise<RawVideoInfo> {
 const sizeOf = (f: RawFormat | null | undefined): number =>
   f?.filesize || f?.filesize_approx || 0;
 
+/** YouTube's DRC tracks are volume-compressed; prefer the original track when possible. */
+function isDrcFormat(f: RawFormat): boolean {
+  return /(^|,\s*)drc\b/i.test(String(f.format_note || ""));
+}
+
 function pickBestAudio(formats: RawFormat[], ext?: string): RawFormat | null {
   const prefer = formats.filter(
     (f) =>
@@ -568,6 +573,7 @@ function pickBestAudio(formats: RawFormat[], ext?: string): RawFormat | null {
   pool.sort(
     (a, b) =>
       (b.language_preference ?? -1) - (a.language_preference ?? -1) ||
+      Number(isDrcFormat(a)) - Number(isDrcFormat(b)) ||
       (b.abr || b.tbr || 0) - (a.abr || a.tbr || 0),
   );
   return pool[0] ?? null;
@@ -654,6 +660,7 @@ export function normalize(raw: RawVideoInfo, originalUrl = ""): VideoInfo {
     .sort(
       (a, b) =>
         (b.language_preference ?? -1) - (a.language_preference ?? -1) ||
+        Number(isDrcFormat(a)) - Number(isDrcFormat(b)) ||
         (b.abr || b.tbr || 0) - (a.abr || a.tbr || 0),
     )
     .filter((f) => {

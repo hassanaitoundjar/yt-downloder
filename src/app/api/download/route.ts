@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { spawn, type ChildProcess } from "node:child_process";
+import { mkdir, readdir, rm, stat } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import type { Readable } from "node:stream";
 import { getVideoInfo, acquireCacheFileLock } from "@/lib/yt-dlp";
 import {
@@ -20,6 +23,139 @@ const FFMPEG = process.env.FFMPEG_PATH || "ffmpeg";
 const MAX_DOWNLOAD_MS = Number(process.env.MAX_DOWNLOAD_MS) || 30 * 60 * 1000;
 /** 2 MB stream buffer high-water mark for TCP backpressure control. */
 const STREAM_HIGH_WATER_MARK = 2 * 1024 * 1024;
+/** Short-lived preloaded audio tracks, merged locally with the streamed video. */
+const AUDIO_TMP_DIR = process.env.AUDIO_TMP_DIR || path.join(os.tmpdir(), "ytdl-audio");
+/** Abort an audio preload that takes longer than this. */
+const AUDIO_PRELOAD_TIMEOUT_MS = Number(process.env.AUDIO_PRELOAD_TIMEOUT_MS) || 60 * 1000;
+/** Remove orphaned preloaded audio files older than this (never deletes an active download). */
+const AUDIO_TMP_MAX_AGE_MS = Math.max(
+  Number(process.env.AUDIO_TMP_MAX_AGE_MS) || 60 * 60 * 1000,
+  MAX_DOWNLOAD_MS + 5 * 60 * 1000,
+);
+/** Throttle background sweeps of the audio temp directory. */
+const AUDIO_SWEEP_INTERVAL_MS = 5 * 60 * 1000;
+
+function terminateChild(proc: ChildProcess): void {
+  try {
+    if (proc.exitCode !== null || proc.killed) return;
+    proc.kill("SIGTERM");
+    const forceKill = setTimeout(() => {
+      try {
+        if (proc.exitCode === null) proc.kill("SIGKILL");
+      } catch {
+        // already exited
+      }
+    }, 1000);
+    if (typeof forceKill.unref === "function") forceKill.unref();
+  } catch {
+    // already exited
+  }
+}
+
+let lastAudioSweepAt = 0;
+
+async function sweepStaleAudioFiles(): Promise<void> {
+  const now = Date.now();
+  if (now - lastAudioSweepAt < AUDIO_SWEEP_INTERVAL_MS) return;
+  lastAudioSweepAt = now;
+
+  try {
+    const files = await readdir(AUDIO_TMP_DIR);
+    await Promise.all(
+      files
+        .filter((file) => file.endsWith(".m4a"))
+        .map(async (file) => {
+          const filePath = path.join(AUDIO_TMP_DIR, file);
+          try {
+            const fileStat = await stat(filePath);
+            if (now - fileStat.mtimeMs >= AUDIO_TMP_MAX_AGE_MS) {
+              await rm(filePath, { force: true });
+            }
+          } catch {
+            // file vanished or is unreadable
+          }
+        }),
+    );
+  } catch {
+    // directory does not exist yet
+  }
+}
+
+/**
+ * Downloads only the audio track to a local file. The video can then be
+ * streamed directly while ffmpeg muxes it with this local audio, instead of
+ * making yt-dlp fetch both remote streams through ffmpeg.
+ */
+function preloadAudioTrack(
+  infoJsonPath: string,
+  audioFormatId: string,
+  destination: string,
+  signal: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error("Download cancelled"));
+      return;
+    }
+
+    const proc = spawn(
+      /*turbopackIgnore: true*/ YTDLP,
+      [
+        "--load-info-json",
+        infoJsonPath,
+        "--no-warnings",
+        "--quiet",
+        "--no-part",
+        "--force-overwrites",
+        "-f",
+        audioFormatId,
+        "-o",
+        destination,
+      ],
+      { shell: false, stdio: ["ignore", "ignore", "pipe"] },
+    );
+
+    metrics.activeChildProcesses++;
+    let settled = false;
+    let stderr = "";
+
+    const timer = setTimeout(() => {
+      terminateChild(proc);
+      done(new Error("Audio preload timed out"));
+    }, AUDIO_PRELOAD_TIMEOUT_MS);
+    if (typeof timer.unref === "function") timer.unref();
+
+    function done(err?: Error) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      metrics.activeChildProcesses = Math.max(0, metrics.activeChildProcesses - 1);
+      if (err) reject(err);
+      else resolve();
+    }
+
+    function onAbort() {
+      terminateChild(proc);
+      done(new Error("Download cancelled"));
+    }
+
+    signal.addEventListener("abort", onAbort, { once: true });
+    if (signal.aborted) {
+      onAbort();
+      return;
+    }
+
+    proc.stderr?.on("data", (chunk: Buffer) => {
+      if (stderr.length < 4096) stderr += chunk.toString();
+    });
+    proc.on("error", (err) => done(err));
+    proc.on("close", (code) => {
+      if (code === 0) done();
+      else done(new Error(stderr.trim() || `yt-dlp exited with code ${code}`));
+    });
+  });
+}
 
 export async function GET(req: Request) {
   const reqId = generateRequestId();
@@ -129,7 +265,6 @@ export async function GET(req: Request) {
     format.hasVideo &&
     bestM4aAudioId !== null &&
     !muxedFormatIds.has(rawFormatId);
-  const selector = needsMerge ? `${rawFormatId}+${bestM4aAudioId}` : rawFormatId;
   const ext = isMp3Transcode ? "mp3" : needsMerge ? "mp4" : format.ext;
 
   const safeTitle =
@@ -162,8 +297,62 @@ export async function GET(req: Request) {
   });
   if (format.filesize) headers.set("X-Expected-Size", String(format.filesize));
 
-  // Lock the cached info JSON file so background cleanup never unlinks it while yt-dlp reads it
+  // Lock the cached info JSON file so background cleanup never unlinks it while
+  // the audio preload and the stream process read it.
   const releaseCacheLock = acquireCacheFileLock(infoJsonPath);
+
+  // Preload the audio track locally. Streaming a merged `video+audio` selector
+  // through `-o -` makes yt-dlp fetch both remote streams with ffmpeg, which is
+  // significantly slower than yt-dlp's native downloader.
+  let preloadedAudioPath: string | null = null;
+  if (needsMerge && bestM4aAudioId !== null) {
+    const audioPath = path.join(
+      AUDIO_TMP_DIR,
+      `${reqId.replace(/[^a-zA-Z0-9_-]/g, "_")}.m4a`,
+    );
+    const preloadStartedAt = Date.now();
+    try {
+      await mkdir(AUDIO_TMP_DIR, { recursive: true, mode: 0o700 });
+      sweepStaleAudioFiles().catch(() => {});
+      await preloadAudioTrack(infoJsonPath, bestM4aAudioId, audioPath, req.signal);
+      const audioStat = await stat(audioPath);
+      if (audioStat.size <= 0) {
+        throw new Error("Preloaded audio track is empty");
+      }
+      preloadedAudioPath = audioPath;
+      logEvent("info", "audio_preload_completed", {
+        reqId,
+        videoId: info.id,
+        audioFormatId: bestM4aAudioId,
+        bytes: audioStat.size,
+        durationMs: Date.now() - preloadStartedAt,
+      });
+    } catch (err) {
+      await rm(audioPath, { force: true }).catch(() => {});
+      if (req.signal.aborted) {
+        releaseCacheLock();
+        slot.release();
+        return new NextResponse(null, {
+          status: 499,
+          headers: { "X-Request-Id": reqId },
+        });
+      }
+      // Fall back to the previous live-merge path if the preload fails.
+      logEvent("warn", "audio_preload_failed", {
+        reqId,
+        videoId: info.id,
+        audioFormatId: bestM4aAudioId,
+        error: (err as Error)?.message?.slice(0, 200),
+      });
+      preloadedAudioPath = null;
+    }
+  }
+
+  // When the audio is already local, only the video needs to come from yt-dlp.
+  const selector = needsMerge && !preloadedAudioPath
+    ? `${rawFormatId}+${bestM4aAudioId!}`
+    : rawFormatId;
+
   const procs: ChildProcess[] = [];
   let activeOutput: Readable | null = null;
   let procsCleaned = false;
@@ -201,6 +390,13 @@ export async function GET(req: Request) {
   const startMs = Date.now();
   let bytesSent = 0;
 
+  const cleanupPreloadedAudio = () => {
+    if (!preloadedAudioPath) return;
+    const audioPath = preloadedAudioPath;
+    preloadedAudioPath = null;
+    rm(audioPath, { force: true }).catch(() => {});
+  };
+
   const stream = new ReadableStream<Uint8Array>(
     {
       start(controller) {
@@ -221,6 +417,7 @@ export async function GET(req: Request) {
           clearTimeout(timer);
           req.signal.removeEventListener("abort", onAbort);
           killAll();
+          cleanupPreloadedAudio();
           releaseCacheLock();
           slot.release();
 
@@ -272,6 +469,8 @@ export async function GET(req: Request) {
           return;
         }
 
+        const audioForMerge = preloadedAudioPath;
+
         const ytdlp = spawn(
           /*turbopackIgnore: true*/ YTDLP,
           [
@@ -304,23 +503,46 @@ export async function GET(req: Request) {
         let output: Readable = ytdlp.stdout!;
 
         if (needsMerge) {
+          const ffmpegArgs = audioForMerge
+            ? [
+                "-v",
+                "error",
+                "-i",
+                "pipe:0",
+                "-i",
+                audioForMerge,
+                "-map",
+                "0:v:0",
+                "-map",
+                "1:a:0",
+                "-c",
+                "copy",
+                "-bsf:a",
+                "aac_adtstoasc",
+                "-movflags",
+                "frag_keyframe+empty_moov+default_base_moof",
+                "-f",
+                "mp4",
+                "pipe:1",
+              ]
+            : [
+                "-v",
+                "error",
+                "-i",
+                "pipe:0",
+                "-c",
+                "copy",
+                "-bsf:a",
+                "aac_adtstoasc",
+                "-movflags",
+                "frag_keyframe+empty_moov+default_base_moof",
+                "-f",
+                "mp4",
+                "pipe:1",
+              ];
           const ff = spawn(
             /*turbopackIgnore: true*/ FFMPEG,
-            [
-              "-v",
-              "error",
-              "-i",
-              "pipe:0",
-              "-c",
-              "copy",
-              "-bsf:a",
-              "aac_adtstoasc",
-              "-movflags",
-              "frag_keyframe+empty_moov+default_base_moof",
-              "-f",
-              "mp4",
-              "pipe:1",
-            ],
+            ffmpegArgs,
             {
               shell: false,
               stdio: ["pipe", "pipe", "pipe"],
@@ -401,6 +623,7 @@ export async function GET(req: Request) {
       },
       cancel() {
         killAll();
+        cleanupPreloadedAudio();
         releaseCacheLock();
         slot.release();
       },

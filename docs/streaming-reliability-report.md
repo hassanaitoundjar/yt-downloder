@@ -11,16 +11,19 @@
 
 ## 1. Streaming Pipeline Architecture
 
-YTDL streams and remuxes video/audio directly from upstream platforms to the user's browser without buffering full media files to disk:
+YTDL streams video directly from upstream platforms to the user's browser without buffering the full video file to disk. To avoid a slow upstream merge path, the small audio track is preloaded to a temporary file first, then muxed locally with the streamed video:
 
 ```text
 [Upstream CDN]
       │
+      ├── audio-only M4A ──► [yt-dlp -f <best-m4a> -o /tmp/ytdl-audio/<req>.m4a]
+      │                         (small temp file; removed on finish/abort)
+      │
       ▼
-[yt-dlp --load-info-json <locked-cache.json> -f <selector> -o -]
+[yt-dlp --load-info-json <locked-cache.json> -f <video-only-id> -o -]
       │  (stdout pipe)
       ▼
-[FFmpeg -i pipe:0 -c copy -movflags frag_keyframe+empty_moov+default_base_moof -f mp4 pipe:1]
+[FFmpeg -i pipe:0 -i <preloaded-audio.m4a> -map 0:v:0 -map 1:a:0 -c copy -movflags frag_keyframe+empty_moov+default_base_moof -f mp4 pipe:1]
       │  (or -vn -c:a libmp3lame -b:a 192k -f mp3 pipe:1)
       ▼
 [Node.js Readable.on('data') ──► Web ReadableStream (2 MB ByteLengthQueuingStrategy)]
@@ -28,6 +31,12 @@ YTDL streams and remuxes video/audio directly from upstream platforms to the use
       ▼
 [Browser Fetch Reader ──► Blob Download / Progress Bar]
 ```
+
+### Why the audio is preloaded
+Passing a merged `video+audio` selector to `yt-dlp -o -` makes yt-dlp fall back to using FFmpeg to fetch both remote streams, then the route runs a second FFmpeg remux. Measured against a 10:35 / 154 MB 720p video, that path delivered about **0.45 MB/s**. Preloading only the audio and streaming the video-only format delivers about **10.5 MB/s** while keeping both streams as pure `-c copy` (no re-encoding, no quality or audio loss). The temporary audio file is small (~10 MB for a typical 11-minute 720p video) and is deleted on completion, error, or client abort. If the preload fails, the route automatically falls back to the previous live-merge path.
+
+Audio selection also prefers the original non-DRC track over YouTube's volume-compressed DRC variant, so the original voice/audio is preserved.
+
 
 ---
 
