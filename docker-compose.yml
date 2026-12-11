@@ -24,11 +24,11 @@ services:
       MAX_CACHE_FILES: "200"
       MAX_CACHE_BYTES: "52428800"
       CACHE_DIR: "/tmp/ytdl-info-cache"
-      # Keep preloaded audio on disk instead of the 256 MB /tmp tmpfs, so long
-      # videos and concurrent downloads cannot exhaust RAM or hit ENOSPC.
       AUDIO_TMP_DIR: "/var/tmp/ytdl-audio"
+      YTDLP_COOKIES_FILE: "${YTDLP_COOKIES_FILE:-/data/cookies.txt}"
+      YTDLP_PROXY: "${YTDLP_PROXY:-}"
       # Optional: mount cookies.txt and uncomment both lines to reduce bot checks.
-      # YTDLP_COOKIES_FILE: "/data/cookies.txt"
+      #YTDLP_COOKIES_FILE: "/data/cookies.txt"
       # YTDLP_PROXY: "http://user:pass@host:port"
     # volumes:
     #   - ./cookies.txt:/data/cookies.txt:ro
