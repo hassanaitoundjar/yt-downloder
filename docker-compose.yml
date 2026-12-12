@@ -25,7 +25,7 @@ services:
       MAX_CACHE_BYTES: "52428800"
       CACHE_DIR: "/tmp/ytdl-info-cache"
       AUDIO_TMP_DIR: "/var/tmp/ytdl-audio"
-      YTDLP_COOKIES_FILE: "${YTDLP_COOKIES_FILE:-/data/cookies.txt}"
+      YTDLP_COOKIES_FILE: "/data/cookies.txt"
       YTDLP_PROXY: "${YTDLP_PROXY:-}"
       volumes:
       - /opt/ytdl/cookies.txt:/data/cookies.txt
