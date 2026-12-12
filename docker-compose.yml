@@ -27,13 +27,13 @@ services:
       AUDIO_TMP_DIR: "/var/tmp/ytdl-audio"
       YTDLP_COOKIES_FILE: "/data/cookies.txt"
       YTDLP_PROXY: "${YTDLP_PROXY:-}"
-      volumes:
-      - /opt/ytdl/cookies.txt:/data/cookies.txt
       # Optional: mount cookies.txt and uncomment both lines to reduce bot checks.
       #YTDLP_COOKIES_FILE: "/data/cookies.txt"
       # YTDLP_PROXY: "http://user:pass@host:port"
     # volumes:
     #   - ./cookies.txt:/data/cookies.txt:ro
+    volumes:
+      - /opt/ytdl/cookies.txt:/data/cookies.txt
     tmpfs:
       - /tmp:size=256M,mode=1777
     deploy:
