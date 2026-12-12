@@ -5,13 +5,6 @@ services:
       dockerfile: Dockerfile
     container_name: ytdl-web
     restart: unless-stopped
-
-    # A host reverse proxy (Caddy/nginx) reaches the app through this loopback
-    # binding. Uncomment it when the proxy runs on the host; leave it disabled
-    # when your platform attaches its own proxy to the Compose network.
-    # ports:
-    #   - "127.0.0.1:3000:3000"
-
     environment:
       NODE_ENV: production
       PORT: "3000"
@@ -26,14 +19,8 @@ services:
       CACHE_DIR: "/tmp/ytdl-info-cache"
       AUDIO_TMP_DIR: "/var/tmp/ytdl-audio"
       YTDLP_COOKIES_FILE: "/data/cookies.txt"
-      YTDLP_PROXY: "${YTDLP_PROXY:-}"
-      # Optional: mount cookies.txt and uncomment both lines to reduce bot checks.
-      #YTDLP_COOKIES_FILE: "/data/cookies.txt"
-      # YTDLP_PROXY: "http://user:pass@host:port"
-    # volumes:
-    #   - ./cookies.txt:/data/cookies.txt:ro
     volumes:
-      - /opt/ytdl/cookies.txt:/data/cookies.txt
+      - /opt/ytdl:/data
     tmpfs:
       - /tmp:size=256M,mode=1777
     deploy:
