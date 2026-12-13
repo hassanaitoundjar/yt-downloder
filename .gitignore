@@ -33,6 +33,11 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# yt-dlp / YouTube credentials — never commit
+cookies.txt
+cookies/
+*.cookies.txt
+
 # vercel
 .vercel
 

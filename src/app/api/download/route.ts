@@ -4,7 +4,13 @@ import { mkdir, readdir, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import type { Readable } from "node:stream";
-import { getVideoInfo, acquireCacheFileLock } from "@/lib/yt-dlp";
+import {
+  getVideoInfo,
+  acquireCacheFileLock,
+  ExtractionError,
+  isYouTubeLimitError,
+  getYtDlpDownloadArgs,
+} from "@/lib/yt-dlp";
 import {
   validateExternalVideoUrl,
   isValidFormatId,
@@ -91,6 +97,7 @@ function preloadAudioTrack(
   audioFormatId: string,
   destination: string,
   signal: AbortSignal,
+  networkArgs: string[],
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal.aborted) {
@@ -103,6 +110,7 @@ function preloadAudioTrack(
       [
         "--load-info-json",
         infoJsonPath,
+        ...networkArgs,
         "--no-warnings",
         "--quiet",
         "--no-part",
@@ -235,16 +243,37 @@ export async function GET(req: Request) {
   let cached;
   try {
     cached = await getVideoInfo(url);
-  } catch {
+  } catch (err) {
     slot.release();
     metrics.totalDownloadsFailed++;
+
+    const extraction = err instanceof ExtractionError ? err : null;
+    const limited = isYouTubeLimitError(err);
+    const retryAfterSec = limited
+      ? String(Math.max(10, Math.min(extraction?.retryAfterSec ?? 60, 300)))
+      : null;
+    const headers: Record<string, string> = { "X-Request-Id": reqId };
+    if (retryAfterSec) headers["Retry-After"] = retryAfterSec;
+
+    logEvent("warn", "download_info_failed", {
+      reqId,
+      errorKind: extraction?.kind ?? "unknown",
+      retryAfterSec: retryAfterSec ? Number(retryAfterSec) : null,
+    });
+
     return NextResponse.json(
-      { error: "Unable to resolve media stream information", requestId: reqId },
-      { status: 422, headers: { "X-Request-Id": reqId } },
+      {
+        error: limited
+          ? "YouTube is temporarily limiting requests from this server. Please try again in a minute."
+          : "Unable to resolve media stream information",
+        requestId: reqId,
+      },
+      { status: limited ? 429 : 422, headers },
     );
   }
 
   const { info, infoJsonPath, bestM4aAudioId, muxedFormatIds } = cached;
+  const downloadArgs = getYtDlpDownloadArgs(info.platform);
   const format = [...info.formats.video, ...info.formats.audio].find(
     (f) => f.format_id === formatId,
   );
@@ -314,7 +343,13 @@ export async function GET(req: Request) {
     try {
       await mkdir(AUDIO_TMP_DIR, { recursive: true, mode: 0o700 });
       sweepStaleAudioFiles().catch(() => {});
-      await preloadAudioTrack(infoJsonPath, bestM4aAudioId, audioPath, req.signal);
+      await preloadAudioTrack(
+        infoJsonPath,
+        bestM4aAudioId,
+        audioPath,
+        req.signal,
+        downloadArgs,
+      );
       const audioStat = await stat(audioPath);
       if (audioStat.size <= 0) {
         throw new Error("Preloaded audio track is empty");
@@ -476,6 +511,7 @@ export async function GET(req: Request) {
           [
             "--load-info-json",
             infoJsonPath,
+            ...downloadArgs,
             "--no-warnings",
             "--quiet",
             "--no-part",

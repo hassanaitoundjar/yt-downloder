@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { execFileSync } from "node:child_process";
-import { getCacheStats } from "@/lib/yt-dlp";
+import {
+  getCacheStats,
+  getYouTubeAuthStatus,
+  getYouTubeGateStatus,
+} from "@/lib/yt-dlp";
 import { getConcurrencyStats } from "@/lib/security";
 import { metrics } from "@/lib/logger";
 
@@ -45,6 +49,10 @@ export async function GET() {
       versions: {
         ytdlp: ytdlpVersion,
         ffmpeg: ffmpegVersion,
+      },
+      youtube: {
+        ...getYouTubeAuthStatus(),
+        ...getYouTubeGateStatus(),
       },
       memory: {
         rssMB: Math.round((mem.rss / 1024 / 1024) * 100) / 100,

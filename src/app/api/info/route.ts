@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { extractInfo } from "@/lib/yt-dlp";
+import { extractInfo, ExtractionError, isYouTubeLimitError } from "@/lib/yt-dlp";
 import {
   validateExternalVideoUrl,
   getClientIp,
@@ -91,9 +91,37 @@ export async function GET(req: Request) {
       },
     });
   } catch (err: unknown) {
-    let message = "Failed to fetch video information.";
+    const extraction = err instanceof ExtractionError ? err : null;
     const m = err instanceof Error ? err.message : String(err ?? "");
-    if (/video unavailable|status code 10204|private video|this video is private/i.test(m)) {
+    let message = "Failed to fetch video information.";
+
+    if (extraction) {
+      switch (extraction.kind) {
+        case "unavailable":
+        case "private":
+          message = "This video is unavailable, deleted, or private.";
+          break;
+        case "members-only":
+          message = "This video is members-only.";
+          break;
+        case "region-blocked":
+          message = "This video is not available in this server's region.";
+          break;
+        case "age-restricted":
+          message = "This video is age-restricted or requires login.";
+          break;
+        case "bot-check":
+        case "rate-limit":
+          message =
+            "YouTube is temporarily limiting requests from this server. Please try again in a minute.";
+          break;
+        case "timeout":
+          message = "Timed out while contacting the media server. Please try again.";
+          break;
+        default:
+          break;
+      }
+    } else if (/video unavailable|status code 10204|private video|this video is private/i.test(m)) {
       message = "This video is unavailable, deleted, or private.";
     } else if (m.includes("join this")) {
       message = "This video is members-only.";
@@ -104,17 +132,28 @@ export async function GET(req: Request) {
     } else if (m.includes("Timed out")) {
       message = "Timed out while contacting the media server. Please try again.";
     } else if (/bot|Sign in|PO token|403|429|too many requests|page needs to be reloaded/i.test(m)) {
-      message = "YouTube is temporarily limiting requests from this server. Please try again in a minute.";
+      message =
+        "YouTube is temporarily limiting requests from this server. Please try again in a minute.";
     }
+
+    const limited = isYouTubeLimitError(err);
+    const retryAfterSec = limited
+      ? String(Math.max(10, Math.min(extraction?.retryAfterSec ?? 60, 300)))
+      : null;
+    const headers: Record<string, string> = { "X-Request-Id": reqId };
+    if (retryAfterSec) headers["Retry-After"] = retryAfterSec;
+
     logEvent("error", "info_extraction_failed", {
       reqId,
       durationMs: Date.now() - startMs,
+      errorKind: extraction?.kind ?? "unknown",
+      retryAfterSec: retryAfterSec ? Number(retryAfterSec) : null,
       error: m.slice(0, 200),
     });
     // Never leak internal file paths, command arguments, or raw stderr stack traces to the client
     return NextResponse.json(
       { error: message, requestId: reqId },
-      { status: 422, headers: { "X-Request-Id": reqId } },
+      { status: limited ? 429 : 422, headers },
     );
   } finally {
     slot.release();

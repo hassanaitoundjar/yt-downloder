@@ -22,6 +22,54 @@ const YTDLP_COOKIES_FILE = process.env.YTDLP_COOKIES_FILE || "";
 /** Optional proxy used only for yt-dlp traffic (e.g. a residential proxy). */
 const YTDLP_PROXY = process.env.YTDLP_PROXY || "";
 
+/** Consecutive YouTube bot/rate-limit failures before the local circuit opens. */
+const YOUTUBE_GATE_THRESHOLD = 3;
+/** Never keep the local YouTube circuit open for more than five minutes. */
+const YOUTUBE_GATE_MAX_SEC = 300;
+
+export type ExtractionFailureKind =
+  | "unavailable"
+  | "private"
+  | "members-only"
+  | "age-restricted"
+  | "region-blocked"
+  | "rate-limit"
+  | "bot-check"
+  | "timeout"
+  | "unknown";
+
+/**
+ * Carries the upstream failure category to the API routes without exposing raw
+ * yt-dlp stderr (which can contain local paths or request details) to clients.
+ */
+export class ExtractionError extends Error {
+  readonly kind: ExtractionFailureKind;
+  readonly retryAfterSec: number | null;
+  readonly platform: "youtube" | "tiktok";
+
+  constructor(
+    message: string,
+    kind: ExtractionFailureKind,
+    platform: "youtube" | "tiktok",
+    retryAfterSec: number | null = null,
+  ) {
+    super(message);
+    this.name = "ExtractionError";
+    this.kind = kind;
+    this.platform = platform;
+    this.retryAfterSec = retryAfterSec;
+  }
+}
+
+/** True only for the YouTube throttling/bot-check failures this app knows how to retry. */
+export function isYouTubeLimitError(err: unknown): err is ExtractionError {
+  return (
+    err instanceof ExtractionError &&
+    err.platform === "youtube" &&
+    (err.kind === "rate-limit" || err.kind === "bot-check")
+  );
+}
+
 /** How long a fetched result is reused. Signed stream URLs stay valid for hours. */
 export const CACHE_TTL_MS = Number(process.env.CACHE_TTL_MS) || 20 * 60 * 1000;
 /** Abort an extraction attempt that takes longer than this. */
@@ -114,10 +162,12 @@ const g = globalThis as unknown as {
   __ytInflight?: Map<string, Promise<CachedInfo>>;
   __ytCleanupTimer?: NodeJS.Timeout;
   __ytActiveCacheLocks?: Map<string, number>;
+  __ytYouTubeGate?: { failures: number; openUntil: number };
 };
 const cache = (g.__ytInfoCache ??= new Map());
 const inflight = (g.__ytInflight ??= new Map());
 const activeCacheLocks = (g.__ytActiveCacheLocks ??= new Map());
+const youtubeGate = (g.__ytYouTubeGate ??= { failures: 0, openUntil: 0 });
 
 /**
  * Ensures a candidate cache file path resides strictly inside CACHE_DIR (prevents path traversal).
@@ -417,9 +467,9 @@ function terminateChildGracefully(proc: ReturnType<typeof spawn>): void {
   }
 }
 
-function buildAuthArgs(): string[] {
+function buildAuthArgs(isYouTube: boolean): string[] {
   const args: string[] = [];
-  if (YTDLP_COOKIES_FILE) {
+  if (isYouTube && YTDLP_COOKIES_FILE) {
     if (fs.existsSync(/*turbopackIgnore: true*/ YTDLP_COOKIES_FILE)) {
       args.push("--cookies", YTDLP_COOKIES_FILE);
     } else {
@@ -430,6 +480,49 @@ function buildAuthArgs(): string[] {
     args.push("--proxy", YTDLP_PROXY);
   }
   return args;
+}
+
+/**
+ * Arguments for the post-extraction download phase. The signed media URLs in
+ * --load-info-json usually work without cookies, but a proxy must also be used
+ * here or media traffic would bypass the residential egress used for metadata.
+ */
+export function getYtDlpDownloadArgs(platform: "youtube" | "tiktok"): string[] {
+  if (platform !== "youtube" || !YTDLP_PROXY) return [];
+  return ["--proxy", YTDLP_PROXY];
+}
+
+export function getYouTubeAuthStatus(): {
+  cookiesConfigured: boolean;
+  cookiesFilePresent: boolean;
+  proxyConfigured: boolean;
+} {
+  let cookiesFilePresent = false;
+  if (YTDLP_COOKIES_FILE) {
+    try {
+      cookiesFilePresent = fs.existsSync(/*turbopackIgnore: true*/ YTDLP_COOKIES_FILE);
+    } catch {
+      cookiesFilePresent = false;
+    }
+  }
+  return {
+    cookiesConfigured: Boolean(YTDLP_COOKIES_FILE),
+    cookiesFilePresent,
+    proxyConfigured: Boolean(YTDLP_PROXY),
+  };
+}
+
+export function getYouTubeGateStatus(): {
+  circuitOpen: boolean;
+  retryAfterSec: number;
+  consecutiveFailures: number;
+} {
+  const retryAfterSec = Math.max(0, Math.ceil((youtubeGate.openUntil - Date.now()) / 1000));
+  return {
+    circuitOpen: retryAfterSec > 0,
+    retryAfterSec,
+    consecutiveFailures: youtubeGate.failures,
+  };
 }
 
 function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
@@ -445,7 +538,7 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
       "3",
       "--socket-timeout",
       "20",
-      ...buildAuthArgs(),
+      ...buildAuthArgs(isYouTubeUrl(url)),
       ...extraArgs,
       "--",
       url,
@@ -510,18 +603,107 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
   });
 }
 
+function parseRetryAfter(message: string): number | null {
+  const match = message.match(/(?:retry[- ]after|try again in|retry in)[:\s]+(\d{1,4})/i);
+  if (!match) return null;
+  const seconds = Number(match[1]);
+  if (!Number.isFinite(seconds)) return null;
+  return Math.max(1, Math.min(seconds, YOUTUBE_GATE_MAX_SEC));
+}
+
 /**
- * Errors that will not be fixed by trying another YouTube player client.
- * Everything else (bot checks, 403/429, PO-token/SABR responses) is retried.
+ * Classifies yt-dlp stderr. The API routes use this category instead of
+ * forwarding raw stderr (which may include local paths or request details).
  */
-function isPermanentExtractionError(message: string): boolean {
-  return /video unavailable|private video|this video is private|members-only|join this|age[- ]restricted|log in for access|not available in your country|removed by the uploader|does not exist|status code 10204/i.test(
-    message,
+function classifyExtractionError(message: string): {
+  kind: ExtractionFailureKind;
+  retryAfterSec: number | null;
+} {
+  const retryAfterSec = parseRetryAfter(message);
+
+  if (/members-only|join this/i.test(message)) {
+    return { kind: "members-only", retryAfterSec: null };
+  }
+  if (/age[- ]restricted|confirm your age|log in for access|inappropriate for some users/i.test(message)) {
+    return { kind: "age-restricted", retryAfterSec: null };
+  }
+  if (/not available in your country|blocked it in your country|uploader has not made this video available/i.test(message)) {
+    return { kind: "region-blocked", retryAfterSec: null };
+  }
+  if (/private video|this video is private/i.test(message)) {
+    return { kind: "private", retryAfterSec: null };
+  }
+  if (/video unavailable|status code 10204|removed by the uploader|does not exist|no longer available/i.test(message)) {
+    return { kind: "unavailable", retryAfterSec: null };
+  }
+  if (/429|too many requests|rate[- ]limit|retry after|try again later/i.test(message)) {
+    return { kind: "rate-limit", retryAfterSec };
+  }
+  if (/sign in to confirm|not a bot|confirm you.re not a bot|\bbot\b|po[-_ ]?token|page needs to be reloaded|sabr|403|forbidden|unable to extract|nsig/i.test(message)) {
+    return { kind: "bot-check", retryAfterSec };
+  }
+  if (/timed out|timeout|socket timeout|connection reset|network is unreachable|temporary failure|econnreset|etimedout/i.test(message)) {
+    return { kind: "timeout", retryAfterSec: null };
+  }
+  return { kind: "unknown", retryAfterSec: null };
+}
+
+/** Errors that will not be fixed by trying another YouTube player client. */
+function isPermanentKind(kind: ExtractionFailureKind): boolean {
+  return (
+    kind === "unavailable" ||
+    kind === "private" ||
+    kind === "members-only" ||
+    kind === "age-restricted" ||
+    kind === "region-blocked"
   );
 }
 
+function assertYouTubeGateOpen(): void {
+  const retryAfterSec = Math.ceil((youtubeGate.openUntil - Date.now()) / 1000);
+  if (retryAfterSec <= 0) return;
+  throw new ExtractionError(
+    `YouTube is temporarily limiting requests from this server. Please try again in ${retryAfterSec} seconds.`,
+    "rate-limit",
+    "youtube",
+    retryAfterSec,
+  );
+}
+
+function recordYouTubeFailure(err: ExtractionError): void {
+  if (err.kind !== "bot-check" && err.kind !== "rate-limit") return;
+
+  youtubeGate.failures++;
+  if (youtubeGate.failures >= YOUTUBE_GATE_THRESHOLD) {
+    const cooldownSec = Math.min(
+      YOUTUBE_GATE_MAX_SEC,
+      Math.max(err.retryAfterSec ?? 0, err.kind === "rate-limit" ? 60 : 90),
+    );
+    youtubeGate.openUntil = Date.now() + cooldownSec * 1000;
+  }
+
+  logEvent("warn", "youtube_extraction_throttled", {
+    kind: err.kind,
+    consecutiveFailures: youtubeGate.failures,
+    retryAfterSec: err.retryAfterSec,
+    circuitOpenSec: Math.max(0, Math.ceil((youtubeGate.openUntil - Date.now()) / 1000)),
+  });
+}
+
+function recordYouTubeSuccess(): void {
+  if (youtubeGate.failures === 0 && youtubeGate.openUntil === 0) return;
+  youtubeGate.failures = 0;
+  youtubeGate.openUntil = 0;
+  logEvent("info", "youtube_extraction_recovered");
+}
+
 async function extractRaw(url: string): Promise<RawVideoInfo> {
-  const attempts = isYouTubeUrl(url)
+  const isYouTube = isYouTubeUrl(url);
+  const platform: "youtube" | "tiktok" = isYouTube ? "youtube" : "tiktok";
+
+  if (isYouTube) assertYouTubeGateOpen();
+
+  const attempts = isYouTube
     ? [
         // visionos avoids YouTube's PO-token/SABR requirements for most
         // videos and still exposes the full DASH format list. The other
@@ -533,21 +715,36 @@ async function extractRaw(url: string): Promise<RawVideoInfo> {
       ]
     : [[]];
 
-  let lastErr: Error | null = null;
+  let lastErr: ExtractionError | null = null;
   for (let i = 0; i < attempts.length; i++) {
+    // A previous attempt may have opened the local circuit. Check before each
+    // fallback so a blocked IP is not hammered with every player client.
+    if (i > 0 && isYouTube) assertYouTubeGateOpen();
+
     try {
-      return await runExtract(url, attempts[i]);
+      const raw = await runExtract(url, attempts[i]);
+      if (isYouTube) recordYouTubeSuccess();
+      return raw;
     } catch (err) {
-      lastErr = err as Error;
-      const msg = String((err as Error).message ?? "");
-      if (isPermanentExtractionError(msg) || i === attempts.length - 1) {
-        throw err;
+      const message = err instanceof Error ? err.message : String(err ?? "");
+      const { kind, retryAfterSec } = classifyExtractionError(message);
+      const extractionError = new ExtractionError(message, kind, platform, retryAfterSec);
+      lastErr = extractionError;
+
+      if (isYouTube) recordYouTubeFailure(extractionError);
+
+      if (isPermanentKind(kind) || i === attempts.length - 1) {
+        throw extractionError;
       }
-      // Give transient bot/rate-limit challenges a moment to clear.
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Exponential backoff with jitter, instead of a fixed one-second retry.
+      const baseDelayMs = kind === "rate-limit" || kind === "bot-check" ? 2000 : 1000;
+      const delayMs = Math.round(baseDelayMs * 2 ** i * (0.8 + Math.random() * 0.4));
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
-  throw lastErr || new Error("Failed to extract video information");
+
+  throw lastErr || new ExtractionError("Failed to extract video information", "unknown", platform);
 }
 
 const sizeOf = (f: RawFormat | null | undefined): number =>

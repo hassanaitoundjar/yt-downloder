@@ -6,14 +6,19 @@ import FAQSection from "@/components/FAQSection";
 import RelatedTools from "@/components/RelatedTools";
 import { buildPageMetadata, siteConfig } from "@/lib/seo-config";
 
-export const metadata: Metadata = buildPageMetadata({
-  title: siteConfig.defaultTitle,
-  absoluteTitle: true,
-  description: siteConfig.description,
-  path: "/",
-  ogTitle: "YouTube Video Downloader - Save 4K & 1080p MP4 Online",
-  twitterTitle: "YouTube Video Downloader - Free 4K & 1080p MP4",
-});
+export const metadata: Metadata = {
+  ...buildPageMetadata({
+    title: siteConfig.defaultTitle,
+    absoluteTitle: true,
+    description: siteConfig.description,
+    path: "/",
+    ogTitle: "YouTube Video Downloader - Save 4K & 1080p MP4 Online",
+    twitterTitle: "YouTube Video Downloader - Free 4K & 1080p MP4",
+  }),
+  verification: {
+    google: "D-l73dZ-IJmdAweS7qINB44VYJimMYAtO8ZUg9K7C9U",
+  },
+};
 
 const homeFaqs: FAQEntry[] = [
   {
