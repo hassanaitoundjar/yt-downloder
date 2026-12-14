@@ -94,8 +94,11 @@ Finally try a 720p download and an MP3 from the UI.
 
 ## Troubleshooting
 
-- `cookiesFilePresent: false` — wrong path, the mount is missing, or UID 1001
-  cannot read the file. Re-check steps 2 and 3.
+- `cookiesFilePresent: false` — wrong path or the mount is missing. Re-check
+  steps 2 and 3.
+- The log shows `ytdlp_cookies_copy_failed` / `PermissionError` — UID 1001 cannot
+  read the file. Re-run the `chown`/`chmod` commands; `chmod 644` is a quick
+  fallback if the host uses an unusual UID mapping.
 - Still `429` — the account/cookies are not trusted yet, or YouTube hard-blocks
   the IP. Sign in to the throwaway account in a normal browser, watch a video,
   re-export the cookies, and restart. If it still fails, a residential proxy
