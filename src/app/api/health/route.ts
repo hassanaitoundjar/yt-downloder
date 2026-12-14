@@ -49,6 +49,7 @@ export async function GET() {
       versions: {
         ytdlp: ytdlpVersion,
         ffmpeg: ffmpegVersion,
+        node: process.version,
       },
       youtube: {
         ...getYouTubeAuthStatus(),

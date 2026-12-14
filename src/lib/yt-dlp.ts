@@ -483,13 +483,33 @@ function buildAuthArgs(isYouTube: boolean): string[] {
 }
 
 /**
+ * yt-dlp 2025.11.12+ uses an external JavaScript runtime to solve YouTube's
+ * player challenges. Deno is the default, but the production image only ships
+ * Node (which yt-dlp enables explicitly). Without this, a datacenter IP that is
+ * asked for a JS challenge can fail even when the same build succeeds locally
+ * on a machine that happens to have Deno installed.
+ */
+const NODE_MAJOR = Number(process.versions.node.split(".")[0]) || 0;
+
+function buildYouTubeRuntimeArgs(isYouTube: boolean): string[] {
+  // yt-dlp supports Node as a JS runtime from Node 22.0.0 onwards.
+  return isYouTube && NODE_MAJOR >= 22 ? ["--js-runtimes", "node"] : [];
+}
+
+/**
  * Arguments for the post-extraction download phase. The signed media URLs in
  * --load-info-json usually work without cookies, but a proxy must also be used
  * here or media traffic would bypass the residential egress used for metadata.
  */
 export function getYtDlpDownloadArgs(platform: "youtube" | "tiktok"): string[] {
-  if (platform !== "youtube" || !YTDLP_PROXY) return [];
-  return ["--proxy", YTDLP_PROXY];
+  const args: string[] = [];
+  if (platform === "youtube") {
+    args.push(...buildYouTubeRuntimeArgs(true));
+  }
+  if (platform === "youtube" && YTDLP_PROXY) {
+    args.push("--proxy", YTDLP_PROXY);
+  }
+  return args;
 }
 
 export function getYouTubeAuthStatus(): {
@@ -527,6 +547,7 @@ export function getYouTubeGateStatus(): {
 
 function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
   return new Promise((resolve, reject) => {
+    const isYouTube = isYouTubeUrl(url);
     const args = [
       "--dump-json",
       "--no-playlist",
@@ -538,7 +559,8 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
       "3",
       "--socket-timeout",
       "20",
-      ...buildAuthArgs(isYouTubeUrl(url)),
+      ...buildAuthArgs(isYouTube),
+      ...buildYouTubeRuntimeArgs(isYouTube),
       ...extraArgs,
       "--",
       url,
@@ -705,12 +727,13 @@ async function extractRaw(url: string): Promise<RawVideoInfo> {
 
   const attempts = isYouTube
     ? [
-        // visionos avoids YouTube's PO-token/SABR requirements for most
-        // videos and still exposes the full DASH format list. The other
-        // clients remain as fallbacks for videos that reject visionos.
-        ["--extractor-args", "youtube:player_client=visionos,web_safari,embedded,android;skip=hls"],
-        // If every client above is challenged, retry with yt-dlp's own
-        // defaults (which include additional TV/web variants).
+        // Use one player client per extraction. Requesting several clients in
+        // a single run makes yt-dlp merge their format lists, and the merged
+        // URLs can be rejected with HTTP 403 when the media is fetched. The
+        // visionos client still exposes the full DASH list without PO tokens.
+        ["--extractor-args", "youtube:player_client=visionos;skip=hls"],
+        // If visionos is challenged, retry with yt-dlp's own defaults (which
+        // include additional TV/web variants).
         ["--extractor-args", "youtube:player_client=default"],
       ]
     : [[]];
