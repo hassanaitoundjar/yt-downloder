@@ -27,7 +27,8 @@ services:
       # Keep preloaded audio on disk instead of the 256 MB /tmp tmpfs, so long
       # videos and concurrent downloads cannot exhaust RAM or hit ENOSPC.
       AUDIO_TMP_DIR: "/var/tmp/ytdl-audio"
-      # Optional: mount cookies.txt and uncomment both lines to reduce bot checks.
+      # Optional: mount cookies.txt read-only and uncomment both lines to reduce
+      # bot checks. The app copies it to a writable temp file per yt-dlp run.
       # YTDLP_COOKIES_FILE: "/data/cookies.txt"
       # YTDLP_PROXY: "http://user:pass@host:port"
     # volumes:

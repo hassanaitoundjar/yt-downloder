@@ -467,14 +467,47 @@ function terminateChildGracefully(proc: ReturnType<typeof spawn>): void {
   }
 }
 
-function buildAuthArgs(isYouTube: boolean): string[] {
-  const args: string[] = [];
-  if (isYouTube && YTDLP_COOKIES_FILE) {
-    if (fs.existsSync(/*turbopackIgnore: true*/ YTDLP_COOKIES_FILE)) {
-      args.push("--cookies", YTDLP_COOKIES_FILE);
-    } else {
+/**
+ * yt-dlp rewrites the cookie jar when it exits. If YTDLP_COOKIES_FILE is
+ * mounted read-only (the recommended setup), that final write fails and the
+ * whole extraction exits non-zero even though the metadata was produced.
+ * Extractors therefore use a writable per-run copy of the cookie file.
+ */
+function createWritableCookiesCopy(): string | null {
+  if (!YTDLP_COOKIES_FILE) return null;
+  try {
+    if (!fs.existsSync(/*turbopackIgnore: true*/ YTDLP_COOKIES_FILE)) {
       logEvent("warn", "ytdlp_cookies_file_missing", { path: YTDLP_COOKIES_FILE });
+      return null;
     }
+    const copyPath = path.join(
+      /*turbopackIgnore: true*/ os.tmpdir(),
+      `ytdlp-cookies-${process.pid}-${crypto.randomBytes(8).toString("hex")}.txt`
+    );
+    fs.copyFileSync(/*turbopackIgnore: true*/ YTDLP_COOKIES_FILE, copyPath);
+    fs.chmodSync(copyPath, 0o600);
+    return copyPath;
+  } catch (err) {
+    logEvent("warn", "ytdlp_cookies_copy_failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
+function removeCookiesCopy(copyPath: string | null): void {
+  if (!copyPath) return;
+  try {
+    fs.unlinkSync(copyPath);
+  } catch {
+    // already removed
+  }
+}
+
+function buildAuthArgs(isYouTube: boolean, cookiesCopy: string | null): string[] {
+  const args: string[] = [];
+  if (isYouTube && cookiesCopy) {
+    args.push("--cookies", cookiesCopy);
   }
   if (YTDLP_PROXY) {
     args.push("--proxy", YTDLP_PROXY);
@@ -548,6 +581,7 @@ export function getYouTubeGateStatus(): {
 function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
   return new Promise((resolve, reject) => {
     const isYouTube = isYouTubeUrl(url);
+    const cookiesCopy = isYouTube ? createWritableCookiesCopy() : null;
     const args = [
       "--dump-json",
       "--no-playlist",
@@ -559,16 +593,23 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
       "3",
       "--socket-timeout",
       "20",
-      ...buildAuthArgs(isYouTube),
+      ...buildAuthArgs(isYouTube, cookiesCopy),
       ...buildYouTubeRuntimeArgs(isYouTube),
       ...extraArgs,
       "--",
       url,
     ];
-    const proc = spawn(/*turbopackIgnore: true*/ YTDLP, args, {
-      shell: false,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    let proc: ReturnType<typeof spawn>;
+    try {
+      proc = spawn(/*turbopackIgnore: true*/ YTDLP, args, {
+        shell: false,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    } catch (err) {
+      removeCookiesCopy(cookiesCopy);
+      reject(err);
+      return;
+    }
     metrics.activeChildProcesses++;
     let decremented = false;
     const decProc = () => {
@@ -585,6 +626,7 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
 
     const timer = setTimeout(() => {
       terminateChildGracefully(proc);
+      removeCookiesCopy(cookiesCopy);
       reject(new Error("Timed out while contacting the media server. Please try again."));
     }, EXTRACT_TIMEOUT_MS);
 
@@ -603,6 +645,7 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
     proc.on("close", (code: number | null) => {
       clearTimeout(timer);
       decProc();
+      removeCookiesCopy(cookiesCopy);
       if (abortedForSize) {
         reject(new Error("Media metadata exceeded maximum allowed size"));
         return;
@@ -620,6 +663,7 @@ function runExtract(url: string, extraArgs: string[]): Promise<RawVideoInfo> {
     proc.on("error", (err: Error) => {
       clearTimeout(timer);
       decProc();
+      removeCookiesCopy(cookiesCopy);
       reject(err);
     });
   });
