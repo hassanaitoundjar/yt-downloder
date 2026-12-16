@@ -166,25 +166,55 @@ export default function YouTubeToMp3Page() {
             </table>
           </div>
 
-          <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm text-slate-600 leading-relaxed">
-            <h2 className="text-lg font-bold text-slate-900 mb-2">
-              Need Video Alongside Audio?
-            </h2>
-            <p>
-              You can switch from the <strong>Audio &amp; MP3</strong> tab to the <strong>Video Streams</strong> tab at any time without re-pasting your link, or use our{" "}
-              <Link href="/" className="text-red-600 font-semibold hover:underline">
-                YouTube Video Downloader
-              </Link>{" "}
-              for 4K and 1080p MP4 downloads. To extract audio from TikTok clips, visit our{" "}
-              <Link href="/tiktok-video-downloader" className="text-red-600 font-semibold hover:underline">
-                TikTok Video &amp; Audio Downloader
-              </Link>
-              , or follow our{" "}
-              <Link href="/how-to-download-videos" className="text-red-600 font-semibold hover:underline">
-                iPhone, Android &amp; Desktop Saving Guide
-              </Link>
-              .
-            </p>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm text-slate-600 leading-relaxed">
+              <h2 className="text-lg font-bold text-slate-900 mb-2.5">
+                Audio Extraction Troubleshooting &amp; Device Tips
+              </h2>
+              <ul className="space-y-2 list-disc pl-4">
+                <li>
+                  <strong>Long lectures or podcast episodes:</strong> Keep the browser tab active until the percentage counter reaches 100%, as FFmpeg streams the live MP3 encode directly to your browser memory buffer.
+                </li>
+                <li>
+                  <strong>Playing audio on iPhone vs. Car USB:</strong> Native <code className="text-xs bg-white px-1 py-0.5 rounded">.m4a</code> opens directly in Apple Files and QuickTime, whereas <code className="text-xs bg-white px-1 py-0.5 rounded">192kbps .mp3</code> works best on older car head units. Read our{" "}
+                  <Link href="/tutorials/youtube-to-mp3-audio-quality-and-format-guide" className="text-red-700 font-semibold hover:underline">
+                    YouTube to MP3 Audio Quality &amp; Format Guide
+                  </Link>{" "}
+                  for device-by-device recommendations.
+                </li>
+                <li>
+                  <strong>Need video or TikTok soundtracks?</strong> Switch to the <strong>Video Streams</strong> tab, open our{" "}
+                  <Link href="/" className="text-red-700 font-semibold hover:underline">
+                    YouTube Video Downloader
+                  </Link>
+                  , or extract TikTok audio with our{" "}
+                  <Link href="/tiktok-video-downloader" className="text-red-700 font-semibold hover:underline">
+                    TikTok Video Downloader
+                  </Link>
+                  .
+                </li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm text-slate-600 leading-relaxed space-y-3">
+              <h2 className="text-lg font-bold text-slate-900">
+                Privacy &amp; Audio Copyright Guidance
+              </h2>
+              <p>
+                <strong>No Stored Audio Copies:</strong> Converted MP3 and native M4A/Opus audio tracks stream through an in-memory HTTP pipe and are never archived on our servers. No login, email, or tracking cookies are required; see our{" "}
+                <Link href="/privacy" className="text-red-700 font-semibold hover:underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+              <p>
+                <strong>Respect Music &amp; Creator Licenses:</strong> Use audio extraction for personal offline listening of lectures, interviews, your own uploads, royalty-free Creative Commons tracks, or public-domain recordings. Do not distribute copyrighted commercial music without authorization under our{" "}
+                <Link href="/terms" className="text-red-700 font-semibold hover:underline">
+                  Terms of Service
+                </Link>
+                .
+              </p>
+            </div>
           </div>
         </div>
       </section>

@@ -26,6 +26,8 @@ interface StructuredDataProps {
   howToTitle?: string;
   howToDescription?: string;
   howToSteps?: HowToStepEntry[];
+  datePublished?: string;
+  dateModified?: string;
 }
 
 const ROUTES_WITH_CUSTOM_OG = new Set([
@@ -37,6 +39,11 @@ const ROUTES_WITH_CUSTOM_OG = new Set([
   "/how-to-download-videos",
   "/mp4-vs-webm-video-formats",
   "/mp3-vs-m4a-audio-guide",
+  "/tutorials",
+  "/tutorials/how-to-download-youtube-shorts-in-hd",
+  "/tutorials/how-to-download-tiktok-videos-without-watermark",
+  "/tutorials/how-to-save-youtube-thumbnails-in-full-resolution",
+  "/tutorials/youtube-to-mp3-audio-quality-and-format-guide",
 ]);
 
 function JsonLdScript({ data }: { data: Record<string, unknown> }) {
@@ -61,19 +68,30 @@ export default function StructuredData({
   howToTitle,
   howToDescription,
   howToSteps,
+  datePublished = "2026-10-15",
+  dateModified = siteConfig.lastUpdated,
 }: StructuredDataProps) {
   const currentUrl = `${siteConfig.url}${canonicalPath === "/" ? "" : canonicalPath}`;
   const orgId = `${siteConfig.url}/#organization`;
   const websiteId = `${siteConfig.url}/#website`;
+  const webpageId = `${currentUrl}#webpage`;
+  const breadcrumbId = `${currentUrl}#breadcrumb`;
+  const softwareId = `${currentUrl}#software`;
+  const articleId = `${currentUrl}#article`;
+
   const socialImageUrl = ROUTES_WITH_CUSTOM_OG.has(canonicalPath)
     ? `${currentUrl === siteConfig.url ? siteConfig.url : currentUrl}/opengraph-image`
     : `${siteConfig.url}${siteConfig.ogImage}`;
+
+  const isSoftwareTool = type === "homepage" || type === "tool";
+  const isGuideArticle = type === "guide";
 
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
     "@id": orgId,
     name: siteConfig.name,
+    alternateName: siteConfig.alternateNames,
     legalName: siteConfig.legalName,
     url: siteConfig.url,
     logo: {
@@ -96,6 +114,7 @@ export default function StructuredData({
     "@type": "WebSite",
     "@id": websiteId,
     name: siteConfig.name,
+    alternateName: siteConfig.alternateNames,
     url: siteConfig.url,
     description: siteConfig.description,
     inLanguage: "en-US",
@@ -104,11 +123,38 @@ export default function StructuredData({
     },
   };
 
-  // Strictly truthful WebApplication schema — zero fabricated reviews or ratings
-  const webApplication = {
+  const webPage: Record<string, unknown> = {
     "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "@id": `${currentUrl}#webapp`,
+    "@type": "WebPage",
+    "@id": webpageId,
+    url: currentUrl,
+    name: toolName,
+    description: toolDescription,
+    inLanguage: "en-US",
+    isPartOf: {
+      "@id": websiteId,
+    },
+    about: {
+      "@id": orgId,
+    },
+    breadcrumb: {
+      "@id": breadcrumbId,
+    },
+    primaryImageOfPage: {
+      "@type": "ImageObject",
+      url: socialImageUrl,
+      width: 1200,
+      height: 630,
+    },
+    ...(isSoftwareTool ? { mainEntity: { "@id": softwareId } } : {}),
+    ...(isGuideArticle ? { mainEntity: { "@id": articleId } } : {}),
+  };
+
+  // Strictly truthful SoftwareApplication schema — zero fabricated reviews or ratings
+  const softwareApplication = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": softwareId,
     name: toolName,
     applicationCategory: "MultimediaApplication",
     applicationSubCategory: "Video & Audio Downloader",
@@ -116,7 +162,7 @@ export default function StructuredData({
     description: toolDescription,
     image: socialImageUrl,
     inLanguage: "en-US",
-    operatingSystem: "Windows, macOS, Linux, iOS, Android",
+    operatingSystem: "Windows, macOS, Linux, iOS, Android (Web Browser)",
     browserRequirements: "Requires a modern web browser with JavaScript enabled",
     isAccessibleForFree: true,
     publisher: {
@@ -140,31 +186,32 @@ export default function StructuredData({
     ],
   };
 
-  const techArticle =
-    type === "guide"
-      ? {
-          "@context": "https://schema.org",
-          "@type": "TechArticle",
-          "@id": `${currentUrl}#article`,
-          headline: toolName,
-          description: toolDescription,
-          url: currentUrl,
-          mainEntityOfPage: currentUrl,
-          image: socialImageUrl,
-          datePublished: "2026-10-15",
-          dateModified: siteConfig.lastUpdated,
-          inLanguage: "en-US",
-          author: {
-            "@id": orgId,
-          },
-          publisher: {
-            "@id": orgId,
-          },
-          isPartOf: {
-            "@id": websiteId,
-          },
-        }
-      : null;
+  const techArticle = isGuideArticle
+    ? {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "@id": articleId,
+        headline: toolName,
+        description: toolDescription,
+        url: currentUrl,
+        mainEntityOfPage: {
+          "@id": webpageId,
+        },
+        image: socialImageUrl,
+        datePublished,
+        dateModified,
+        inLanguage: "en-US",
+        author: {
+          "@id": orgId,
+        },
+        publisher: {
+          "@id": orgId,
+        },
+        isPartOf: {
+          "@id": websiteId,
+        },
+      }
+    : null;
 
   // Emit HowTo schema ONLY when the page genuinely renders instructional steps
   const howTo =
@@ -207,7 +254,7 @@ export default function StructuredData({
   const breadcrumbList = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
-    "@id": `${currentUrl}#breadcrumb`,
+    "@id": breadcrumbId,
     itemListElement: activeBreadcrumbs.map((b, idx) => ({
       "@type": "ListItem",
       position: idx + 1,
@@ -240,9 +287,8 @@ export default function StructuredData({
     <>
       <JsonLdScript data={organization} />
       {type === "homepage" && <JsonLdScript data={webSite} />}
-      {(type === "homepage" || type === "tool") && (
-        <JsonLdScript data={webApplication} />
-      )}
+      <JsonLdScript data={webPage} />
+      {isSoftwareTool && <JsonLdScript data={softwareApplication} />}
       {techArticle && <JsonLdScript data={techArticle} />}
       {howTo && <JsonLdScript data={howTo} />}
       <JsonLdScript data={breadcrumbList} />

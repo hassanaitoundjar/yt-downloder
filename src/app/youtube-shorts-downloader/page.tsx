@@ -176,21 +176,63 @@ export default function YouTubeShortsPage() {
                   <strong className="text-slate-900">On Android (Chrome, Firefox, Samsung Internet):</strong> Downloaded Shorts save directly to your device&apos;s <code className="text-xs bg-slate-100 px-1 py-0.5 rounded">Downloads</code> folder and appear automatically in Google Photos or your Gallery app.
                 </p>
                 <p>
-                  Also downloading vertical clips from TikTok? Visit our{" "}
-                  <Link href="/tiktok-video-downloader" className="text-red-600 font-semibold hover:underline">
+                  Read our full{" "}
+                  <Link href="/tutorials/how-to-download-youtube-shorts-in-hd" className="text-red-700 font-semibold hover:underline">
+                    How to Download YouTube Shorts in HD tutorial
+                  </Link>{" "}
+                  for detailed portrait framing tips, or use our{" "}
+                  <Link href="/tiktok-video-downloader" className="text-red-700 font-semibold hover:underline">
                     TikTok Video Downloader
                   </Link>{" "}
-                  for watermark-free TikTok MP4 saves, or check our{" "}
-                  <Link href="/how-to-download-videos#iphone-ios" className="text-red-600 font-semibold hover:underline">
-                    mobile saving walkthrough
+                  for watermark-free vertical TikTok clips and our{" "}
+                  <Link href="/" className="text-red-700 font-semibold hover:underline">
+                    YouTube Video Downloader
                   </Link>{" "}
-                  and{" "}
-                  <Link href="/mp4-vs-webm-video-formats" className="text-red-600 font-semibold hover:underline">
-                    9:16 resolution guide
+                  for widescreen 4K videos.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Troubleshooting, Privacy & Copyright Guidance for YouTube Shorts */}
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50">
+              <h2 className="text-xl font-bold text-slate-900 mb-3">
+                Troubleshooting YouTube Shorts Downloads
+              </h2>
+              <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed list-disc pl-4">
+                <li>
+                  <strong>1080p vertical option not listed:</strong> Older Shorts or clips exported from lower-resolution phone cameras may max out at 720×1280 (720p) or 1080×1080 square framing.
+                </li>
+                <li>
+                  <strong>Copy the specific Short link:</strong> While scrolling the Shorts feed, tap the <strong>Share</strong> icon on the right side of the player rather than copying the generic <code className="text-xs bg-white px-1 py-0.5 rounded">youtube.com/shorts</code> feed URL without an 11-character video ID.
+                </li>
+                <li>
+                  <strong>No sound in legacy Windows players:</strong> Always download the <strong>MP4 (H.264 + AAC)</strong> option for universal audio playback across QuickTime, iOS Photos, and Windows Media Player.
+                </li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50 space-y-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 mb-2">
+                  Privacy &amp; Copyright Guidelines
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  <strong>Zero Account Tracking:</strong> Shorts streams are remuxed in real time without accounts, cookies, or permanent media storage on our servers, as detailed in our{" "}
+                  <Link href="/privacy" className="text-red-700 font-semibold hover:underline">
+                    Privacy Policy
                   </Link>
                   .
                 </p>
               </div>
+              <p className="text-sm text-slate-600 leading-relaxed pt-3 border-t border-slate-200">
+                <strong>Creator Rights:</strong> Short-form videos and licensed music snippets belong to their respective creators and rights holders. Save Shorts only for personal offline viewing, archiving your own channel Shorts, or permitted fair-use analysis under our{" "}
+                <Link href="/terms" className="text-red-700 font-semibold hover:underline">
+                  Terms of Service
+                </Link>
+                .
+              </p>
             </div>
           </div>
         </div>

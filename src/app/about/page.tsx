@@ -53,7 +53,7 @@ export default function AboutPage() {
               About YTDL
             </h1>
             <p className="mt-4 text-base sm:text-lg text-slate-600 leading-relaxed">
-              YTDL is a modern, browser-based media extraction utility built with Next.js, <code className="text-sm bg-slate-100 px-1.5 py-0.5 rounded">yt-dlp</code>, and <code className="text-sm bg-slate-100 px-1.5 py-0.5 rounded">FFmpeg</code>. Our mission is to provide a clean, transparent, and technically reliable way to save publicly accessible video, audio, and thumbnail streams for personal offline viewing and research.
+              YTDL (hosted at <strong>VideoGrabNow</strong> — <code className="text-sm bg-slate-100 px-1.5 py-0.5 rounded">videograbnow.online</code>) is a modern, browser-based media extraction utility built with Next.js, <code className="text-sm bg-slate-100 px-1.5 py-0.5 rounded">yt-dlp</code>, and <code className="text-sm bg-slate-100 px-1.5 py-0.5 rounded">FFmpeg</code>. Our mission is to provide a clean, transparent, and technically reliable way to save publicly accessible video, audio, and thumbnail streams for personal offline viewing and research.
             </p>
           </header>
 
@@ -125,13 +125,19 @@ export default function AboutPage() {
                 <Link href="/youtube-thumbnail-downloader" className="text-red-600 font-semibold hover:underline">
                   YouTube Thumbnail Downloader
                 </Link>{" "}
-                — Preview and save all four official JPEG thumbnail tiers (<code className="text-xs bg-slate-100 px-1 py-0.5 rounded">maxresdefault</code> 1920×1080 down to 320×180).
+                — Preview and save all four official JPEG thumbnail tiers (<code className="text-xs bg-slate-100 px-1 py-0.5 rounded">maxresdefault</code> 1280×720 HD down to 320×180).
               </li>
               <li>
                 <Link href="/tiktok-video-downloader" className="text-red-600 font-semibold hover:underline">
                   TikTok Video Downloader
                 </Link>{" "}
                 — Save public TikTok videos in HD MP4 without watermarks or extract original TikTok audio tracks.
+              </li>
+              <li>
+                <Link href="/tutorials" className="text-red-600 font-semibold hover:underline">
+                  Step-by-Step Video &amp; Audio Tutorials
+                </Link>{" "}
+                — Practical guides covering 1080p Shorts extraction, watermark-free TikTok streams, full-resolution cover images, and audio formats.
               </li>
             </ul>
           </section>

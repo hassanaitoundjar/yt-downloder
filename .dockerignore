@@ -7,6 +7,10 @@ coverage
 .gitignore
 .env*
 !.env.example
+cookies.txt
+cookies/
+*.cookies.txt
+*.pem
 *.log
 *.db*
 database

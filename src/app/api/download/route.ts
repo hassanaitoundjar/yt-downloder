@@ -66,7 +66,7 @@ async function sweepStaleAudioFiles(): Promise<void> {
   lastAudioSweepAt = now;
 
   try {
-    const files = await readdir(AUDIO_TMP_DIR);
+    const files = await readdir(/*turbopackIgnore: true*/ AUDIO_TMP_DIR);
     await Promise.all(
       files
         .filter((file) => file.endsWith(".m4a"))

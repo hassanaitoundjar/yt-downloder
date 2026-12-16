@@ -217,35 +217,59 @@ export default function TikTokDownloaderPage() {
 
             <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50">
               <h2 className="text-lg font-bold text-slate-900 mb-3">
-                Troubleshooting &amp; Fair Use Guidelines
+                TikTok Download Troubleshooting
               </h2>
-              <div className="space-y-3 text-sm text-slate-600 leading-relaxed">
-                <p>
-                  <strong>Private or Region-Restricted Accounts:</strong> If a creator has set their TikTok profile to Private or limited a video to Friends Only, our server cannot inspect or download the stream.
-                </p>
-                <p>
-                  <strong>Also Saving Vertical Videos from YouTube?</strong> If you work with short-form vertical content across platforms, try our{" "}
-                  <Link href="/youtube-shorts-downloader" className="text-red-600 font-semibold hover:underline">
+              <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed list-disc pl-4">
+                <li>
+                  <strong>Private, Friends-Only, or Region-Locked Posts:</strong> Clips published under private TikTok profiles or age-gated accounts cannot be accessed without authentication.
+                </li>
+                <li>
+                  <strong>Expired Shortened Share Links:</strong> If an old <code className="text-xs bg-white px-1 py-0.5 rounded">vm.tiktok.com</code> link fails, open the post in a browser and copy the full <code className="text-xs bg-white px-1 py-0.5 rounded">tiktok.com/@username/video/...</code> URL.
+                </li>
+                <li>
+                  <strong>Step-by-Step Mobile &amp; Desktop Walkthrough:</strong> Follow our dedicated{" "}
+                  <Link href="/tutorials/how-to-download-tiktok-videos-without-watermark" className="text-red-700 font-semibold hover:underline">
+                    How to Download TikTok Videos Without Watermark tutorial
+                  </Link>{" "}
+                  or our{" "}
+                  <Link href="/how-to-download-videos#iphone-ios" className="text-red-700 font-semibold hover:underline">
+                    iOS Safari Camera Roll guide
+                  </Link>
+                  . For vertical YouTube clips, use our{" "}
+                  <Link href="/youtube-shorts-downloader" className="text-red-700 font-semibold hover:underline">
                     YouTube Shorts Downloader
                   </Link>
-                  , our primary{" "}
-                  <Link href="/" className="text-red-600 font-semibold hover:underline">
-                    YouTube Video Downloader
-                  </Link>
-                  , or our{" "}
-                  <Link href="/how-to-download-videos#shorts-offline" className="text-red-600 font-semibold hover:underline">
-                    offline mobile saving guide
-                  </Link>
                   .
-                </p>
-                <p>
-                  <strong>Respect Creator Copyright:</strong> Always obtain permission from the original TikTok creator before reposting or using their video or audio commercially. See our{" "}
-                  <Link href="/terms" className="text-red-600 font-semibold hover:underline">
-                    Terms of Service
-                  </Link>{" "}
-                  for details.
-                </p>
-              </div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Privacy & Creator Copyright Guidance */}
+          <div className="grid md:grid-cols-2 gap-6 pt-2">
+            <div className="p-6 rounded-2xl border border-slate-200 bg-white">
+              <h2 className="text-lg font-bold text-slate-900 mb-2">
+                Privacy &amp; Anonymous Browser Processing
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                You never need to connect a TikTok account or install third-party mobile APKs. Public TikTok video streams pass directly to your browser over HTTPS without permanent server storage, and recent links stay exclusively inside your device&apos;s local browser storage. Details are documented in our{" "}
+                <Link href="/privacy" className="text-red-700 font-semibold hover:underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+            </div>
+            <div className="p-6 rounded-2xl border border-slate-200 bg-white">
+              <h2 className="text-lg font-bold text-slate-900 mb-2">
+                Creator Copyright &amp; Fair Use Policy
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Removing the bouncing app overlay is helpful for archiving your own published TikTok portfolio or viewing permitted clips offline, not for re-uploading another creator&apos;s work without credit or consent. Always obtain creator permission for commercial reuse and follow our{" "}
+                <Link href="/terms" className="text-red-700 font-semibold hover:underline">
+                  Terms of Service
+                </Link>
+                .
+              </p>
             </div>
           </div>
         </div>

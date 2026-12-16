@@ -43,6 +43,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "youtube video downloader",
     expectHowTo: true,
     expectArticle: false,
+    expectSoftware: true,
   },
   {
     route: "/youtube-shorts-downloader",
@@ -50,6 +51,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "youtube shorts downloader",
     expectHowTo: true,
     expectArticle: false,
+    expectSoftware: true,
   },
   {
     route: "/youtube-to-mp3",
@@ -57,6 +59,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "youtube to mp3",
     expectHowTo: true,
     expectArticle: false,
+    expectSoftware: true,
   },
   {
     route: "/youtube-thumbnail-downloader",
@@ -64,6 +67,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "youtube thumbnail downloader",
     expectHowTo: true,
     expectArticle: false,
+    expectSoftware: true,
   },
   {
     route: "/tiktok-video-downloader",
@@ -71,6 +75,47 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "tiktok video downloader",
     expectHowTo: true,
     expectArticle: false,
+    expectSoftware: true,
+  },
+  {
+    route: "/tutorials",
+    htmlFile: "tutorials.html",
+    primaryKeyword: "download tutorials",
+    expectHowTo: false,
+    expectArticle: false,
+    expectSoftware: false,
+  },
+  {
+    route: "/tutorials/how-to-download-youtube-shorts-in-hd",
+    htmlFile: "tutorials/how-to-download-youtube-shorts-in-hd.html",
+    primaryKeyword: "how to download youtube shorts in hd",
+    expectHowTo: true,
+    expectArticle: true,
+    expectSoftware: false,
+  },
+  {
+    route: "/tutorials/how-to-download-tiktok-videos-without-watermark",
+    htmlFile: "tutorials/how-to-download-tiktok-videos-without-watermark.html",
+    primaryKeyword: "how to download tiktok videos without watermark",
+    expectHowTo: true,
+    expectArticle: true,
+    expectSoftware: false,
+  },
+  {
+    route: "/tutorials/how-to-save-youtube-thumbnails-in-full-resolution",
+    htmlFile: "tutorials/how-to-save-youtube-thumbnails-in-full-resolution.html",
+    primaryKeyword: "how to save youtube thumbnails in full resolution",
+    expectHowTo: true,
+    expectArticle: true,
+    expectSoftware: false,
+  },
+  {
+    route: "/tutorials/youtube-to-mp3-audio-quality-and-format-guide",
+    htmlFile: "tutorials/youtube-to-mp3-audio-quality-and-format-guide.html",
+    primaryKeyword: "audio quality and format guide",
+    expectHowTo: true,
+    expectArticle: true,
+    expectSoftware: false,
   },
   {
     route: "/how-to-download-videos",
@@ -78,6 +123,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "how to download youtube",
     expectHowTo: true,
     expectArticle: true,
+    expectSoftware: false,
   },
   {
     route: "/mp4-vs-webm-video-formats",
@@ -85,6 +131,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "mp4 vs webm",
     expectHowTo: false,
     expectArticle: true,
+    expectSoftware: false,
   },
   {
     route: "/mp3-vs-m4a-audio-guide",
@@ -92,6 +139,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "mp3 vs m4a",
     expectHowTo: false,
     expectArticle: true,
+    expectSoftware: false,
   },
   {
     route: "/faq",
@@ -99,6 +147,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "frequently asked questions",
     expectHowTo: false,
     expectArticle: false,
+    expectSoftware: false,
   },
   {
     route: "/about",
@@ -106,6 +155,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "about ytdl",
     expectHowTo: false,
     expectArticle: false,
+    expectSoftware: false,
   },
   {
     route: "/contact",
@@ -113,6 +163,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "contact us",
     expectHowTo: false,
     expectArticle: false,
+    expectSoftware: false,
   },
   {
     route: "/privacy",
@@ -120,6 +171,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "privacy policy",
     expectHowTo: false,
     expectArticle: false,
+    expectSoftware: false,
   },
   {
     route: "/terms",
@@ -127,6 +179,7 @@ const EXPECTED_ROUTES = [
     primaryKeyword: "terms of service",
     expectHowTo: false,
     expectArticle: false,
+    expectSoftware: false,
   },
 ];
 
@@ -401,6 +454,7 @@ async function main() {
     primaryKeyword,
     expectHowTo,
     expectArticle,
+    expectSoftware,
   } of EXPECTED_ROUTES) {
     const filePath = resolveHtmlPath(htmlFile);
     const exists = fs.existsSync(filePath);
@@ -606,6 +660,8 @@ async function main() {
     let hasFaqSchema = false;
     let hasHowToSchema = false;
     let hasArticleSchema = false;
+    let hasWebPageSchema = false;
+    let hasSoftwareSchema = false;
 
     for (const match of jsonLdMatches) {
       const rawJson = match[1].replace(/\\u003c/g, "<");
@@ -642,6 +698,8 @@ async function main() {
       );
 
       if (schemaType === "HowTo") hasHowToSchema = true;
+      if (schemaType === "WebPage") hasWebPageSchema = true;
+      if (schemaType === "SoftwareApplication") hasSoftwareSchema = true;
       if (schemaType === "TechArticle" || schemaType === "Article")
         hasArticleSchema = true;
 
@@ -668,6 +726,14 @@ async function main() {
     }
 
     assert(
+      hasWebPageSchema,
+      `[${route}] Emits WebPage JSON-LD entity`
+    );
+    assert(
+      hasSoftwareSchema === expectSoftware,
+      `[${route}] SoftwareApplication schema presence (${hasSoftwareSchema}) matches interactive tool status (${expectSoftware})`
+    );
+    assert(
       hasHowToSchema === expectHowTo,
       `[${route}] HowTo schema presence (${hasHowToSchema}) matches instructional page status (${expectHowTo})`
     );
@@ -676,7 +742,7 @@ async function main() {
       `[${route}] TechArticle schema presence (${hasArticleSchema}) matches guide page status (${expectArticle})`
     );
 
-    if (["/about", "/contact", "/privacy", "/terms"].includes(route)) {
+    if (["/about", "/contact", "/privacy", "/terms", "/tutorials"].includes(route)) {
       assert(
         !hasFaqSchema,
         `[${route}] Non-FAQ page does not emit hidden FAQPage schema`

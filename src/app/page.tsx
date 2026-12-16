@@ -16,7 +16,9 @@ export const metadata: Metadata = {
     twitterTitle: "YouTube Video Downloader - Free 4K & 1080p MP4",
   }),
   verification: {
-    google: "D-l73dZ-IJmdAweS7qINB44VYJimMYAtO8ZUg9K7C9U",
+    google:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      "D-l73dZ-IJmdAweS7qINB44VYJimMYAtO8ZUg9K7C9U",
   },
 };
 
@@ -303,40 +305,59 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Troubleshooting Box */}
-          <div className="border border-slate-200 rounded-2xl p-6 sm:p-8 bg-slate-50/70">
-            <h2 className="text-xl font-bold text-slate-900 mb-3">
-              Troubleshooting Common YouTube Download Issues
-            </h2>
-            <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed list-disc pl-5">
-              <li>
-                <strong>&ldquo;Please enter a valid YouTube video URL&rdquo;:</strong> Make sure you copied a direct video link (such as{" "}
-                <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">https://www.youtube.com/watch?v=...</code>,{" "}
-                <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">https://youtu.be/...</code>, or{" "}
-                <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">https://www.youtube.com/shorts/...</code>) rather than a channel homepage or search results URL.
-              </li>
-              <li>
-                <strong>Video unavailable, private, or age-restricted:</strong> YTDL can only inspect public videos. Private, unlisted-restricted, members-only, and active live streams cannot be extracted.
-              </li>
-              <li>
-                <strong>4K or 1080p option is missing:</strong> The downloader displays every resolution provided by the creator&apos;s original upload. If a video was uploaded in 720p, higher resolutions will not exist in the source manifest.
-              </li>
-              <li>
-                <strong>Need detailed device instructions?</strong> Read our{" "}
-                <Link href="/how-to-download-videos" className="text-red-600 font-semibold underline-offset-2 hover:underline">
-                  complete step-by-step video downloading guide
-                </Link>{" "}
-                or review our{" "}
-                <Link href="/terms" className="text-red-600 font-semibold underline-offset-2 hover:underline">
-                  Terms of Service
-                </Link>{" "}
-                and{" "}
-                <Link href="/privacy" className="text-red-600 font-semibold underline-offset-2 hover:underline">
-                  Privacy Policy
-                </Link>
-                .
-              </li>
-            </ul>
+          {/* Troubleshooting, Privacy & Copyright Box */}
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="border border-slate-200 rounded-2xl p-6 sm:p-7 bg-slate-50/70">
+              <h2 className="text-xl font-bold text-slate-900 mb-3">
+                Troubleshooting Common YouTube Download Issues
+              </h2>
+              <ul className="space-y-2.5 text-sm text-slate-600 leading-relaxed list-disc pl-5">
+                <li>
+                  <strong>&ldquo;Please enter a valid YouTube video URL&rdquo;:</strong> Copy a direct video address (<code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">youtube.com/watch?v=...</code>, <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">youtu.be/...</code>, or <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">youtube.com/shorts/...</code>) rather than a channel profile or search page.
+                </li>
+                <li>
+                  <strong>Private, age-gated, or live broadcasts:</strong> Only finished public uploads can be inspected. Members-only streams, login-gated videos, and active live broadcasts are not accessible.
+                </li>
+                <li>
+                  <strong>4K or 1080p stream not listed:</strong> Available resolutions depend on the creator&apos;s master upload. Check our{" "}
+                  <Link href="/how-to-download-videos" className="text-red-700 font-semibold underline-offset-2 hover:underline">
+                    4K &amp; mobile video downloading guide
+                  </Link>{" "}
+                  or browse all{" "}
+                  <Link href="/tutorials" className="text-red-700 font-semibold underline-offset-2 hover:underline">
+                    step-by-step download tutorials
+                  </Link>
+                  .
+                </li>
+              </ul>
+            </div>
+
+            <div className="border border-slate-200 rounded-2xl p-6 sm:p-7 bg-slate-50/70 space-y-4">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 mb-2">
+                  Stateless Privacy &amp; Zero File Storage
+                </h2>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  No sign-up or personal data is required. Stream bytes pipe directly through FFmpeg to your browser download manager without permanent disk archiving, and your download history remains solely inside your own browser&apos;s <code className="text-xs bg-slate-200/70 px-1.5 py-0.5 rounded">localStorage</code>. See our{" "}
+                  <Link href="/privacy" className="text-red-700 font-semibold underline-offset-2 hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+              </div>
+              <div className="pt-3 border-t border-slate-200">
+                <h3 className="text-base font-bold text-slate-900 mb-1.5">
+                  Copyright &amp; Responsible Offline Use
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Use this tool strictly for personal offline viewing, backing up your own YouTube channel uploads, Creative Commons or public-domain footage, and permitted fair-use research. Review our{" "}
+                  <Link href="/terms" className="text-red-700 font-semibold underline-offset-2 hover:underline">
+                    Terms of Service
+                  </Link>{" "}
+                  before downloading.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>

@@ -9,6 +9,10 @@ COPY package.json package-lock.json* ./
 RUN npm install --no-audit --no-fund
 
 COPY . .
+ARG NEXT_PUBLIC_SITE_URL=https://videograbnow.online
+ARG NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=D-l73dZ-IJmdAweS7qINB44VYJimMYAtO8ZUg9K7C9U
+ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
+ENV NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION}
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
@@ -27,6 +31,7 @@ ENV HOSTNAME="0.0.0.0"
 ENV YTDLP_PATH="/usr/local/bin/yt-dlp"
 ENV FFMPEG_PATH="/usr/bin/ffmpeg"
 ENV CACHE_DIR="/tmp/ytdl-info-cache"
+ENV AUDIO_TMP_DIR="/var/tmp/ytdl-audio"
 
 # Install FFmpeg, Python3 (for yt-dlp runtime), CA certificates, and curl
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -39,11 +44,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
 
-# Create non-root system user and writable ephemeral cache directory
+# Create non-root system user and writable ephemeral cache directories
 RUN groupadd --system --gid 1001 nodejs \
   && useradd --system --uid 1001 --gid nodejs nextjs \
-  && mkdir -p /tmp/ytdl-info-cache \
-  && chown -R nextjs:nodejs /tmp/ytdl-info-cache
+  && mkdir -p /tmp/ytdl-info-cache /var/tmp/ytdl-audio \
+  && chown -R nextjs:nodejs /tmp/ytdl-info-cache /var/tmp/ytdl-audio
 
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules

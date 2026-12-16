@@ -179,21 +179,55 @@ export default function YouTubeThumbnailPage() {
             ))}
           </div>
 
-          <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm text-slate-600 leading-relaxed">
-            <h2 className="text-lg font-bold text-slate-900 mb-2">
-              Download the Full Video or Audio Track
-            </h2>
-            <p>
-              In addition to instant thumbnail previews, clicking <strong>Fetch Thumbnails</strong> retrieves the full video and audio stream list so you can save the video in 1080p/4K MP4 or switch to our{" "}
-              <Link href="/" className="text-red-600 font-semibold hover:underline">
-                YouTube Video Downloader
-              </Link>{" "}
-              and{" "}
-              <Link href="/youtube-shorts-downloader" className="text-red-600 font-semibold hover:underline">
-                YouTube Shorts Downloader
-              </Link>
-              .
-            </p>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm text-slate-600 leading-relaxed">
+              <h2 className="text-lg font-bold text-slate-900 mb-2.5">
+                Troubleshooting Missing HD Covers &amp; Black Bars
+              </h2>
+              <ul className="space-y-2 list-disc pl-4">
+                <li>
+                  <strong>Gray 120×90 placeholder on MaxRes:</strong> Videos uploaded below 720p without custom cover art do not generate <code className="text-xs bg-white px-1 py-0.5 rounded">maxresdefault.jpg</code>. Select <code className="text-xs bg-white px-1 py-0.5 rounded">hqdefault.jpg</code> or <code className="text-xs bg-white px-1 py-0.5 rounded">mqdefault.jpg</code> instead.
+                </li>
+                <li>
+                  <strong>Removing top &amp; bottom letterbox bars:</strong> Avoid the 4:3 <code className="text-xs bg-white px-1 py-0.5 rounded">sddefault</code> and <code className="text-xs bg-white px-1 py-0.5 rounded">hqdefault</code> files when you need clean 16:9 framing. Read our{" "}
+                  <Link href="/tutorials/how-to-save-youtube-thumbnails-in-full-resolution" className="text-red-700 font-semibold hover:underline">
+                    How to Save YouTube Thumbnails in Full Resolution tutorial
+                  </Link>{" "}
+                  for full CDN details.
+                </li>
+                <li>
+                  <strong>Need the actual video or Short too?</strong> Click <strong>Fetch Thumbnails</strong> above or switch to our{" "}
+                  <Link href="/" className="text-red-700 font-semibold hover:underline">
+                    YouTube Video Downloader
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/youtube-shorts-downloader" className="text-red-700 font-semibold hover:underline">
+                    YouTube Shorts Downloader
+                  </Link>
+                  .
+                </li>
+              </ul>
+            </div>
+
+            <div className="p-6 rounded-2xl border border-slate-200 bg-slate-50/70 text-sm text-slate-600 leading-relaxed space-y-3">
+              <h2 className="text-lg font-bold text-slate-900">
+                Browser Privacy &amp; Artwork Copyright Rules
+              </h2>
+              <p>
+                <strong>Client-Side Previewing:</strong> Thumbnail previews render directly in your browser from YouTube&apos;s public <code className="text-xs bg-white px-1 py-0.5 rounded">i.ytimg.com</code> CDN once the 11-character video ID is parsed, with zero server tracking or registration. Review our{" "}
+                <Link href="/privacy" className="text-red-700 font-semibold hover:underline">
+                  Privacy Policy
+                </Link>
+                .
+              </p>
+              <p>
+                <strong>Artwork Ownership:</strong> Custom channel thumbnails, illustrations, and photography remain copyrighted by the creator. Use saved cover images only to recover your own channel assets, assemble internal design reference boards, or conduct lawful fair-use commentary under our{" "}
+                <Link href="/terms" className="text-red-700 font-semibold hover:underline">
+                  Terms of Service
+                </Link>
+                .
+              </p>
+            </div>
           </div>
         </div>
       </section>

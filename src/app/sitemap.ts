@@ -1,75 +1,57 @@
-import { MetadataRoute } from "next";
-import { siteConfig } from "@/lib/seo-config";
+import type { MetadataRoute } from "next";
+import {
+  coreTools,
+  educationalGuides,
+  siteConfig,
+  tutorialArticles,
+} from "@/lib/seo-config";
 
 /**
  * Deterministic modification dates for indexable canonical routes.
  * Avoids dynamic `new Date()` timestamps on every request so crawlers
  * receive truthful lastmod signals.
  */
-const CONTENT_LAST_MODIFIED = new Date("2026-12-06T00:00:00.000Z");
+const TOOLS_AND_TUTORIALS_MODIFIED = new Date("2026-12-16T00:00:00.000Z");
+const GUIDES_LAST_MODIFIED = new Date("2026-12-16T00:00:00.000Z");
 const LEGAL_LAST_MODIFIED = new Date("2026-12-06T00:00:00.000Z");
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = siteConfig.url;
+  const baseUrl = siteConfig.url.replace(/\/+$/, "");
 
-  return [
+  const rawEntries: MetadataRoute.Sitemap = [
+    ...coreTools.map((tool) => ({
+      url: tool.href === "/" ? baseUrl : `${baseUrl}${tool.href}`,
+      lastModified: TOOLS_AND_TUTORIALS_MODIFIED,
+      changeFrequency: "weekly" as const,
+      priority: tool.href === "/" ? 1.0 : 0.9,
+    })),
     {
-      url: baseUrl,
-      lastModified: CONTENT_LAST_MODIFIED,
+      url: `${baseUrl}/tutorials`,
+      lastModified: TOOLS_AND_TUTORIALS_MODIFIED,
       changeFrequency: "weekly",
-      priority: 1.0,
+      priority: 0.85,
     },
-    {
-      url: `${baseUrl}/youtube-shorts-downloader`,
-      lastModified: CONTENT_LAST_MODIFIED,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/youtube-to-mp3`,
-      lastModified: CONTENT_LAST_MODIFIED,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/youtube-thumbnail-downloader`,
-      lastModified: CONTENT_LAST_MODIFIED,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/tiktok-video-downloader`,
-      lastModified: CONTENT_LAST_MODIFIED,
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}/how-to-download-videos`,
-      lastModified: CONTENT_LAST_MODIFIED,
-      changeFrequency: "monthly",
+    ...tutorialArticles.map((article) => ({
+      url: `${baseUrl}${article.href}`,
+      lastModified: TOOLS_AND_TUTORIALS_MODIFIED,
+      changeFrequency: "monthly" as const,
       priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/mp4-vs-webm-video-formats`,
-      lastModified: CONTENT_LAST_MODIFIED,
-      changeFrequency: "monthly",
+    })),
+    ...educationalGuides.map((guide) => ({
+      url: `${baseUrl}${guide.href}`,
+      lastModified: GUIDES_LAST_MODIFIED,
+      changeFrequency: "monthly" as const,
       priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/mp3-vs-m4a-audio-guide`,
-      lastModified: CONTENT_LAST_MODIFIED,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
+    })),
     {
       url: `${baseUrl}/faq`,
-      lastModified: CONTENT_LAST_MODIFIED,
+      lastModified: GUIDES_LAST_MODIFIED,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/about`,
-      lastModified: CONTENT_LAST_MODIFIED,
+      lastModified: GUIDES_LAST_MODIFIED,
       changeFrequency: "monthly",
       priority: 0.6,
     },
@@ -92,4 +74,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.3,
     },
   ];
+
+  // Guarantee zero duplicate URLs and exclude API / private paths
+  const seen = new Set<string>();
+  return rawEntries.filter((entry) => {
+    if (entry.url.includes("/api/") || seen.has(entry.url)) {
+      return false;
+    }
+    seen.add(entry.url);
+    return true;
+  });
 }

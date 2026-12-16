@@ -1,6 +1,6 @@
-# YTDL - Complete Technical Reference & Tool Manifest
+# YTDL (VideoGrabNow) - Complete Technical Reference & Tool Manifest
 
-YTDL (https://videograbnow.online) is a database-free, browser-based media utility built with Next.js 16, yt-dlp, and FFmpeg for extracting and saving public YouTube and TikTok video, audio, and thumbnail streams without installing desktop software or browser extensions.
+YTDL on VideoGrabNow (https://videograbnow.online) is a database-free, browser-based media utility built with Next.js 16, yt-dlp, and FFmpeg for extracting and saving public YouTube and TikTok video, audio, and thumbnail streams without installing desktop software or browser extensions.
 
 ## Available Web Tools
 
@@ -39,6 +39,13 @@ YTDL (https://videograbnow.online) is a database-free, browser-based media utili
 - Purpose: Download public TikTok videos in HD MP4 without watermarks or extract TikTok audio as MP3/M4A.
 - Supported Links: `tiktok.com/@user/video/...`, `vm.tiktok.com/...`, `vt.tiktok.com/...`, `tiktok.com/t/...`, `m.tiktok.com/v/...`.
 - Stream Selection: Prioritizes direct unwatermarked H.264/HEVC `play_addr` MP4 streams over watermarked `download_addr` streams and filters out unplayable `bytevc2`.
+
+## Step-by-Step Tutorials
+- Tutorials Hub: https://videograbnow.online/tutorials
+- How to Download YouTube Shorts in HD: https://videograbnow.online/tutorials/how-to-download-youtube-shorts-in-hd
+- How to Download TikTok Videos Without Watermark: https://videograbnow.online/tutorials/how-to-download-tiktok-videos-without-watermark
+- How to Save YouTube Thumbnails in Full Resolution: https://videograbnow.online/tutorials/how-to-save-youtube-thumbnails-in-full-resolution
+- YouTube to MP3: Audio Quality and Format Guide: https://videograbnow.online/tutorials/youtube-to-mp3-audio-quality-and-format-guide
 
 ## Technical Guides & Support Pages
 - Step-by-Step User Guide (4K, iPhone, Android, Desktop): https://videograbnow.online/how-to-download-videos
