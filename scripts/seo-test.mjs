@@ -421,6 +421,27 @@ async function runLiveHttpChecks(socialImageUrls) {
     assert(sitemapRes.status === 200, "[HTTP /sitemap.xml] Returns HTTP 200");
     assert(llmRes.status === 200, "[HTTP /llm.txt] Returns HTTP 200");
     assert(llmsRes.status === 200, "[HTTP /llms.txt] Returns HTTP 200");
+
+    const [llmBody, llmsBody] = await Promise.all([llmRes.text(), llmsRes.text()]);
+    for (const [label, body] of [
+      ["/llm.txt", llmBody],
+      ["/llms.txt", llmsBody],
+    ]) {
+      assert(
+        /^#\s+\S+/m.test(body),
+        `[HTTP ${label}] Contains a valid Markdown H1 header`
+      );
+      assert(
+        /^>\s+\S+/m.test(body),
+        `[HTTP ${label}] Contains a Markdown blockquote summary`
+      );
+      const mdLinks = [...body.matchAll(/\[[^\]]+\]\(https?:\/\/[^)\s]+\)/g)];
+      assert(
+        mdLinks.length >= 5,
+        `[HTTP ${label}] Contains valid Markdown links (${mdLinks.length} found)`
+      );
+    }
+
     assert(
       apiRes.status === 400 &&
         (apiRes.headers.get("x-robots-tag") || "").includes("noindex"),

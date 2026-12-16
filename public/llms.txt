@@ -1,26 +1,36 @@
-# YTDL (VideoGrabNow) - YouTube & TikTok Video, Audio & Thumbnail Downloader
-> Free, fast, browser-based media downloader at https://videograbnow.online for public YouTube videos, YouTube Shorts, TikTok videos (no watermark), MP3/M4A/Opus audio streams, and full-resolution thumbnails.
+# VideoGrabNow (YTDL)
+
+> Free, browser-based video and audio downloader for public YouTube videos, YouTube Shorts, TikTok videos without watermarks, MP3/M4A/Opus audio tracks, and full-resolution cover thumbnails.
+
+VideoGrabNow streams and remuxes media on the fly via FFmpeg and `yt-dlp` with no registration, desktop software, or server-side file storage.
 
 ## Core Tools
-- **YouTube Video Downloader** (`https://videograbnow.online/`): Download public YouTube videos in 4K, 1440p, 1080p, 720p, 480p, and 360p MP4 (H.264 + AAC) or WebM (VP9/AV1) with lossless FFmpeg remuxing.
-- **YouTube Shorts Downloader** (`https://videograbnow.online/youtube-shorts-downloader`): Save vertical 9:16 YouTube Shorts in 1080x1920 Full HD MP4 with stereo audio and no added watermarks.
-- **YouTube to MP3 & Audio Converter** (`https://videograbnow.online/youtube-to-mp3`): Extract native M4A (AAC) and WebM (Opus) audio streams or transcode in real time to 192kbps MP3 via LAME.
-- **YouTube Thumbnail Downloader** (`https://videograbnow.online/youtube-thumbnail-downloader`): Preview and download all official YouTube JPEG thumbnail tiers (`maxresdefault` 1280x720, `sddefault` 640x480, `hqdefault` 480x360, `mqdefault` 320x180).
-- **TikTok Video Downloader** (`https://videograbnow.online/tiktok-video-downloader`): Download public TikTok videos in HD MP4 without watermarks or extract original TikTok audio tracks as MP3/M4A.
+
+- [YouTube Video Downloader](https://videograbnow.online/): Download public YouTube videos in 4K, 1440p, 1080p, 720p, 480p, and 360p MP4 (H.264 + AAC) or WebM (VP9/AV1) with lossless FFmpeg remuxing.
+- [YouTube Shorts Downloader](https://videograbnow.online/youtube-shorts-downloader): Save vertical 9:16 YouTube Shorts in 1080x1920 Full HD MP4 with stereo audio and no added watermarks.
+- [YouTube to MP3 & Audio Converter](https://videograbnow.online/youtube-to-mp3): Extract native M4A (AAC) and WebM (Opus) audio streams or transcode in real time to 192kbps MP3 via LAME.
+- [YouTube Thumbnail Downloader](https://videograbnow.online/youtube-thumbnail-downloader): Preview and download all official YouTube JPEG thumbnail tiers (`maxresdefault` 1280x720, `sddefault` 640x480, `hqdefault` 480x360, `mqdefault` 320x180).
+- [TikTok Video Downloader](https://videograbnow.online/tiktok-video-downloader): Download public TikTok videos in HD MP4 without watermarks or extract original TikTok audio tracks as MP3 or M4A.
 
 ## Step-by-Step Tutorials
-- All Video & Audio Download Tutorials: https://videograbnow.online/tutorials
-- How to Download YouTube Shorts in HD (1080x1920 MP4): https://videograbnow.online/tutorials/how-to-download-youtube-shorts-in-hd
-- How to Download TikTok Videos Without Watermark: https://videograbnow.online/tutorials/how-to-download-tiktok-videos-without-watermark
-- How to Save YouTube Thumbnails in Full Resolution: https://videograbnow.online/tutorials/how-to-save-youtube-thumbnails-in-full-resolution
-- YouTube to MP3: Audio Quality and Format Guide: https://videograbnow.online/tutorials/youtube-to-mp3-audio-quality-and-format-guide
 
-## Technical Guides & Documentation
-- How to Download Videos (4K, iPhone, Android, Desktop): https://videograbnow.online/how-to-download-videos
-- MP4 vs WebM & YouTube Video Resolutions Explained: https://videograbnow.online/mp4-vs-webm-video-formats
-- MP3 vs M4A (AAC) vs Opus Audio Quality Guide: https://videograbnow.online/mp3-vs-m4a-audio-guide
-- Frequently Asked Questions (FAQ): https://videograbnow.online/faq
-- About YTDL Architecture: https://videograbnow.online/about
-- Contact & Support: https://videograbnow.online/contact
-- Privacy Policy: https://videograbnow.online/privacy
-- Terms of Service: https://videograbnow.online/terms
+- [Video & Audio Download Tutorials Hub](https://videograbnow.online/tutorials): Overview of step-by-step guides and format references.
+- [How to Download YouTube Shorts in HD](https://videograbnow.online/tutorials/how-to-download-youtube-shorts-in-hd): Save vertical 9:16 Shorts in 1080x1920 Full HD MP4 with stereo audio.
+- [How to Download TikTok Videos Without Watermark](https://videograbnow.online/tutorials/how-to-download-tiktok-videos-without-watermark): Extract clean H.264 `play_addr` TikTok MP4 streams on iOS, Android, and desktop.
+- [How to Save YouTube Thumbnails in Full Resolution](https://videograbnow.online/tutorials/how-to-save-youtube-thumbnails-in-full-resolution): Retrieve un-letterboxed 1280x720 `maxresdefault.jpg` cover images from `i.ytimg.com`.
+- [YouTube to MP3: Audio Quality and Format Guide](https://videograbnow.online/tutorials/youtube-to-mp3-audio-quality-and-format-guide): Choose between 192kbps LAME MP3, native M4A (AAC), and WebM (Opus) by device and storage footprint.
+
+## Technical Guides
+
+- [How to Download YouTube & TikTok Videos (4K, iOS & Android)](https://videograbnow.online/how-to-download-videos): Device-specific workflows including moving MP4 files to the iPhone Camera Roll.
+- [MP4 vs WebM & Video Resolutions Explained](https://videograbnow.online/mp4-vs-webm-video-formats): Container, codec (H.264, VP9, AV1), DASH streaming, and NLE editing comparison.
+- [MP3 vs M4A (AAC) vs Opus Audio Guide](https://videograbnow.online/mp3-vs-m4a-audio-guide): Bitrate and generation-loss reference for YouTube `itag 251` and `itag 140`.
+
+## Optional
+
+- [Complete Technical Reference (llms-full.txt)](https://videograbnow.online/llms-full.txt): Extended technical specification for all tools and formats.
+- [Frequently Asked Questions](https://videograbnow.online/faq): Technical answers on codecs, streaming, privacy, and fair use.
+- [About YTDL Architecture](https://videograbnow.online/about): Details on the stateless Next.js 16, `yt-dlp`, and FFmpeg pipeline.
+- [Contact Support](https://videograbnow.online/contact): Technical support and copyright inquiries.
+- [Privacy Policy](https://videograbnow.online/privacy): Stateless streaming, ephemeral cache, and zero-tracking policy.
+- [Terms of Service](https://videograbnow.online/terms): Copyright compliance and acceptable personal/fair-use rules.
