@@ -1,0 +1,28 @@
+# YTDL (VideoGrabNow) - YouTube & TikTok Video, Audio & Thumbnail Downloader
+> Free, fast, browser-based media downloader at https://videograbnow.online for public YouTube videos, YouTube Shorts, TikTok videos (no watermark), MP3/M4A/Opus audio streams, and full-resolution thumbnails.
+> Canonical LLM manifests: https://videograbnow.online/llms.txt and https://videograbnow.online/llms-full.txt
+
+## Core Tools
+- **YouTube Video Downloader** (`https://videograbnow.online/`): Download public YouTube videos in 4K, 1440p, 1080p, 720p, 480p, and 360p MP4 (H.264 + AAC) or WebM (VP9/AV1) with lossless FFmpeg remuxing.
+- **YouTube Shorts Downloader** (`https://videograbnow.online/youtube-shorts-downloader`): Save vertical 9:16 YouTube Shorts in 1080x1920 Full HD MP4 with stereo audio and no added watermarks.
+- **YouTube to MP3 & Audio Converter** (`https://videograbnow.online/youtube-to-mp3`): Extract native M4A (AAC) and WebM (Opus) audio streams or transcode in real time to 192kbps MP3 via LAME.
+- **YouTube Thumbnail Downloader** (`https://videograbnow.online/youtube-thumbnail-downloader`): Preview and download all official YouTube JPEG thumbnail tiers (`maxresdefault` 1280x720, `sddefault` 640x480, `hqdefault` 480x360, `mqdefault` 320x180).
+- **TikTok Video Downloader** (`https://videograbnow.online/tiktok-video-downloader`): Download public TikTok videos in HD MP4 without watermarks or extract original TikTok audio tracks as MP3/M4A.
+
+## Step-by-Step Tutorials
+- All Video & Audio Download Tutorials: https://videograbnow.online/tutorials
+- How to Download YouTube Shorts in HD (1080x1920 MP4): https://videograbnow.online/tutorials/how-to-download-youtube-shorts-in-hd
+- How to Download TikTok Videos Without Watermark: https://videograbnow.online/tutorials/how-to-download-tiktok-videos-without-watermark
+- How to Save YouTube Thumbnails in Full Resolution: https://videograbnow.online/tutorials/how-to-save-youtube-thumbnails-in-full-resolution
+- YouTube to MP3: Audio Quality and Format Guide: https://videograbnow.online/tutorials/youtube-to-mp3-audio-quality-and-format-guide
+
+## Technical Guides & Documentation
+- How to Download Videos (4K, iPhone, Android, Desktop): https://videograbnow.online/how-to-download-videos
+- MP4 vs WebM & YouTube Video Resolutions Explained: https://videograbnow.online/mp4-vs-webm-video-formats
+- MP3 vs M4A (AAC) vs Opus Audio Quality Guide: https://videograbnow.online/mp3-vs-m4a-audio-guide
+- Frequently Asked Questions (FAQ): https://videograbnow.online/faq
+- About YTDL Architecture: https://videograbnow.online/about
+- Contact & Support: https://videograbnow.online/contact
+- Privacy Policy: https://videograbnow.online/privacy
+- Terms of Service: https://videograbnow.online/terms
+

@@ -16,7 +16,7 @@
  *    - Sitemap XML (exact 13 canonical URLs only) & robots.txt (allows CSS/JS under /_next/, blocks /api/)
  *
  * 2. Live Production HTTP Server Verification (`next start`):
- *    - HTTP 200 on all 13 canonical URLs, /robots.txt, /sitemap.xml, and /llms.txt
+ *    - HTTP 200 on all 18 canonical URLs, /robots.txt, /sitemap.xml, /llm.txt, and /llms.txt
  *    - Strict-Transport-Security header present; X-Powered-By header absent
  *    - HTTP 308 permanent redirects on legacy routes and HTTP -> HTTPS (X-Forwarded-Proto: http)
  *    - HTTP 200 + image/png + 1200x630 PNG dimensions on every og:image and twitter:image endpoint
@@ -409,15 +409,17 @@ async function runLiveHttpChecks(socialImageUrls) {
       "[HTTP 404] Does not emit a <link rel=\"canonical\"> tag"
     );
 
-    // 6. Verify /robots.txt, /sitemap.xml, /llms.txt, and /api/info X-Robots-Tag over HTTP
-    const [robotsRes, sitemapRes, llmsRes, apiRes] = await Promise.all([
+    // 6. Verify /robots.txt, /sitemap.xml, /llm.txt, /llms.txt, and /api/info X-Robots-Tag over HTTP
+    const [robotsRes, sitemapRes, llmRes, llmsRes, apiRes] = await Promise.all([
       fetch(`${LOCAL_BASE}/robots.txt`),
       fetch(`${LOCAL_BASE}/sitemap.xml`),
+      fetch(`${LOCAL_BASE}/llm.txt`),
       fetch(`${LOCAL_BASE}/llms.txt`),
       fetch(`${LOCAL_BASE}/api/info`),
     ]);
     assert(robotsRes.status === 200, "[HTTP /robots.txt] Returns HTTP 200");
     assert(sitemapRes.status === 200, "[HTTP /sitemap.xml] Returns HTTP 200");
+    assert(llmRes.status === 200, "[HTTP /llm.txt] Returns HTTP 200");
     assert(llmsRes.status === 200, "[HTTP /llms.txt] Returns HTTP 200");
     assert(
       apiRes.status === 400 &&
